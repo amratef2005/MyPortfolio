@@ -4,6 +4,7 @@ import { usePortfolio } from '@/app/providers/PortfolioContext';
 import { Project } from '@shared/types';
 import { ProjectModal } from './ProjectModal';
 import { AssembleItem, MOTION_EASE, MOTION_VIEWPORT } from '@shared/ui/KineticAssemble';
+import { sanitizeUrl } from '@shared/utils/sanitizeUrl';
 import {
   ArrowUpRight,
   Layers,
@@ -253,9 +254,9 @@ export const Projects: React.FC = () => {
                           <ArrowUpRight className="w-4 h-4 rtl-flip" />
                         </button>
 
-                        {project.liveUrl && (
+                        {sanitizeUrl(project.liveUrl) && (
                           <a
-                            href={project.liveUrl}
+                            href={sanitizeUrl(project.liveUrl)}
                             target="_blank"
                             rel="noreferrer"
                             className="flex items-center justify-center w-11 h-11 rounded-lg bg-[#121215] hover:bg-[#1a1a1f] border border-white/10 text-slate-300 hover:text-white transition-colors"

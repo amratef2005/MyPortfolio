@@ -1,9 +1,8 @@
 import { getPool } from './_db.js';
+import { applyApiSecurityHeaders, getActiveAdminSession, sanitizeExternalUrl } from './_security.js';
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  applyApiSecurityHeaders(req, res, 'GET, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -15,15 +14,45 @@ export default async function handler(req, res) {
 
   try {
     const pool = getPool();
-    const [profileRes, projectsRes, certsRes, skillsRes, msgsRes] = await Promise.all([
-      pool.query('SELECT * FROM public.portfolio_profile WHERE id = $1', ['main_profile']),
+    const [session, profileRes, projectsRes, certsRes, skillsRes] = await Promise.all([
+      getActiveAdminSession(req, pool).catch(() => null),
+      pool.query(`
+        SELECT
+          name, name_ar, short_name, short_name_ar, title, title_ar,
+          bio, bio_ar, email, phone, location, location_ar,
+          github, linkedin, whatsapp, resume_url, top_avatar_url, hero_avatar_url,
+          years_of_experience, completed_projects,
+          availability_status, availability_note_ar, availability_note_en, availability_icon, show_availability_badge,
+          whatsapp_status, whatsapp_note_ar, whatsapp_note_en, show_whatsapp_status,
+          auto_extract_colors, extracted_colors, font_preset, icon_pack,
+          CASE WHEN $1::boolean THEN admin_username ELSE NULL END AS visible_admin_username
+        FROM public.portfolio_profile
+        WHERE id = $2
+      `, [Boolean(false), 'main_profile']).catch(() => null),
       pool.query('SELECT * FROM public.portfolio_projects ORDER BY display_order ASC, updated_at DESC'),
       pool.query('SELECT * FROM public.portfolio_certificates ORDER BY display_order ASC, updated_at DESC'),
       pool.query('SELECT * FROM public.portfolio_skills ORDER BY display_order ASC, updated_at DESC'),
-      pool.query('SELECT * FROM public.portfolio_messages ORDER BY created_at DESC')
     ]);
 
-    const pRow = profileRes.rows[0];
+    // Resolve admin_username only if caller holds a verified active admin cookie
+    let resolvedProfileRes = profileRes;
+    if (!resolvedProfileRes || session) {
+      resolvedProfileRes = await pool.query(`
+        SELECT
+          name, name_ar, short_name, short_name_ar, title, title_ar,
+          bio, bio_ar, email, phone, location, location_ar,
+          github, linkedin, whatsapp, resume_url, top_avatar_url, hero_avatar_url,
+          years_of_experience, completed_projects,
+          availability_status, availability_note_ar, availability_note_en, availability_icon, show_availability_badge,
+          whatsapp_status, whatsapp_note_ar, whatsapp_note_en, show_whatsapp_status,
+          auto_extract_colors, extracted_colors, font_preset, icon_pack,
+          CASE WHEN $1::boolean THEN admin_username ELSE NULL END AS visible_admin_username
+        FROM public.portfolio_profile
+        WHERE id = 'main_profile'
+      `, [Boolean(session)]);
+    }
+
+    const pRow = resolvedProfileRes?.rows?.[0];
     const profile = pRow ? {
       name: pRow.name,
       nameAr: pRow.name_ar,
@@ -39,16 +68,14 @@ export default async function handler(req, res) {
       phone: pRow.phone,
       location: pRow.location,
       locationAr: pRow.location_ar,
-      github: pRow.github,
-      linkedin: pRow.linkedin,
-      whatsapp: pRow.whatsapp,
-      resumeUrl: pRow.resume_url,
+      github: sanitizeExternalUrl(pRow.github),
+      linkedin: sanitizeExternalUrl(pRow.linkedin),
+      whatsapp: sanitizeExternalUrl(pRow.whatsapp),
+      resumeUrl: sanitizeExternalUrl(pRow.resume_url),
       topAvatarUrl: pRow.top_avatar_url || '/my.jpg',
       yearsOfExperience: pRow.years_of_experience || 2,
       completedProjects: pRow.completed_projects || 10,
-      adminUsername: pRow.admin_username || 'amratefkandel',
-      adminPassword: pRow.admin_password || 'KandelAmr###14',
-      adminPin: pRow.admin_pin || '1414',
+      ...(session && pRow.visible_admin_username ? { adminUsername: pRow.visible_admin_username } : {}),
       availabilityStatus: pRow.availability_status || 'available',
       availabilityNoteAr: pRow.availability_note_ar,
       availabilityNoteEn: pRow.availability_note_en,
@@ -68,24 +95,24 @@ export default async function handler(req, res) {
     const projects = projectsRes.rows
       .filter(r => r.id !== 'mot7km-saas')
       .map(r => ({
-      id: r.id,
-      title: r.title,
-      titleAr: r.title_ar,
-      tagline: r.tagline,
-      taglineAr: r.tagline_ar,
-      description: r.description,
-      descriptionAr: r.description_ar,
-      category: r.category,
-      featured: r.featured,
-      badge: r.badge,
-      architecture: typeof r.architecture === 'string' ? JSON.parse(r.architecture) : r.architecture,
-      technologies: typeof r.technologies === 'string' ? JSON.parse(r.technologies) : r.technologies,
-      metrics: typeof r.metrics === 'string' ? JSON.parse(r.metrics) : r.metrics,
-      features: typeof r.features === 'string' ? JSON.parse(r.features) : r.features,
-      githubUrl: r.github_url,
-      liveUrl: r.live_url,
-      image: r.image
-    }));
+        id: r.id,
+        title: r.title,
+        titleAr: r.title_ar,
+        tagline: r.tagline,
+        taglineAr: r.tagline_ar,
+        description: r.description,
+        descriptionAr: r.description_ar,
+        category: r.category,
+        featured: r.featured,
+        badge: r.badge,
+        architecture: typeof r.architecture === 'string' ? JSON.parse(r.architecture) : r.architecture,
+        technologies: typeof r.technologies === 'string' ? JSON.parse(r.technologies) : r.technologies,
+        metrics: typeof r.metrics === 'string' ? JSON.parse(r.metrics) : r.metrics,
+        features: typeof r.features === 'string' ? JSON.parse(r.features) : r.features,
+        githubUrl: sanitizeExternalUrl(r.github_url),
+        liveUrl: sanitizeExternalUrl(r.live_url),
+        image: r.image
+      }));
 
     const certificates = certsRes.rows.map(r => ({
       id: r.id,
@@ -94,7 +121,7 @@ export default async function handler(req, res) {
       issuer: r.issuer,
       issuerAr: r.issuer_ar,
       date: r.date,
-      fileUrl: r.file_url,
+      fileUrl: sanitizeExternalUrl(r.file_url),
       previewImage: r.preview_image,
       badge: r.badge,
       badgeAr: r.badge_ar || r.badge,
@@ -109,25 +136,15 @@ export default async function handler(req, res) {
       skills: typeof r.skills === 'string' ? JSON.parse(r.skills) : r.skills
     }));
 
-    const messages = msgsRes.rows.map(r => ({
-      id: r.id,
-      name: r.name,
-      email: r.email,
-      subject: r.subject,
-      message: r.message,
-      createdAt: r.created_at,
-      read: r.read
-    }));
-
     return res.status(200).json({
+      authenticated: Boolean(session),
       profile,
       projects,
       certificates,
-      skills,
-      messages
+      skills
     });
   } catch (err) {
     console.error('Supabase fetch error:', err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: 'Internal server error' });
   }
 }

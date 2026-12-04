@@ -1,10 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { getPool } from './_db.js';
+import { applyApiSecurityHeaders } from './_security.js';
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  applyApiSecurityHeaders(req, res, 'GET, OPTIONS', { allowCache: true });
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -23,9 +23,9 @@ export default async function handler(req, res) {
       const avatarData = top_avatar_url || hero_avatar_url;
 
       if (avatarData && avatarData.startsWith('data:image/')) {
-        const matches = avatarData.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
+        const matches = avatarData.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i);
         if (matches && matches.length === 3) {
-          const mimeType = matches[1];
+          const mimeType = matches[1].toLowerCase();
           const base64Data = matches[2];
           const imageBuffer = Buffer.from(base64Data, 'base64');
 

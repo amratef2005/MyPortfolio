@@ -35,7 +35,8 @@ export const Contact: React.FC = () => {
     name: '',
     email: '',
     subject: '',
-    message: ''
+    message: '',
+    website: ''
   });
 
   const [submitting, setSubmitting] = useState(false);
@@ -80,8 +81,9 @@ export const Contact: React.FC = () => {
         email: formData.email.trim(),
         subject: formData.subject.trim(),
         message: formData.message.trim(),
+        website: formData.website,
       });
-      setFormData({ name: '', email: '', subject: '', message: '' });
+      setFormData({ name: '', email: '', subject: '', message: '', website: '' });
       setSubmitted(true);
 
       // Trigger Celebration Confetti
@@ -303,7 +305,7 @@ export const Contact: React.FC = () => {
                     <button
                       onClick={() => {
                         setSubmitted(false);
-                        setFormData({ name: '', email: '', subject: '', message: '' });
+                        setFormData({ name: '', email: '', subject: '', message: '', website: '' });
                       }}
                       className="mt-4 px-6 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white text-xs font-mono font-semibold"
                     >
@@ -321,6 +323,19 @@ export const Contact: React.FC = () => {
                     onSubmit={handleSubmit}
                     className="space-y-5"
                   >
+                  {/* Anti-spam honeypot field hidden from human users */}
+                  <div className="sr-only" aria-hidden="true">
+                    <label htmlFor="contact-website">Website</label>
+                    <input
+                      id="contact-website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={formData.website}
+                      onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+                    />
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Name */}
                     <div>

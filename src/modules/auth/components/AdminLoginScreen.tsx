@@ -15,7 +15,7 @@ import {
 import { usePortfolio } from '@/app/providers/PortfolioContext';
 
 export const AdminLoginScreen: React.FC = () => {
-  const { profile, verifyAdminCredentials, completeLoginSession } = usePortfolio();
+  const { profile, loginWithCredentials } = usePortfolio();
 
   const [usernameInput, setUsernameInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
@@ -55,13 +55,15 @@ export const AdminLoginScreen: React.FC = () => {
       return;
     }
 
-    if (!verifyAdminCredentials(cleanUser, passwordInput)) {
-      setLoginError('اسم المستخدم أو كلمة المرور غير صحيحة');
-      return;
-    }
-
     setLoginError('');
     setIsLoggingIn(true);
+
+    const authResult = await loginWithCredentials(cleanUser, passwordInput, rememberDevice);
+    if (!authResult.ok) {
+      setIsLoggingIn(false);
+      setLoginError(authResult.error || 'اسم المستخدم أو كلمة المرور غير صحيحة');
+      return;
+    }
 
     // Ensure password field uses type="password" when browsers inspect the submitted form
     setShowPassword(false);
@@ -87,7 +89,6 @@ export const AdminLoginScreen: React.FC = () => {
       // Ignore gracefully on Safari iOS, which relies on form navigation
     }
 
-    await completeLoginSession(rememberDevice, true);
     window.location.assign(window.location.pathname + window.location.search);
   };
 

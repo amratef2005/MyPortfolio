@@ -25,9 +25,6 @@ export const initialProfile: ProfileInfo = {
   autoExtractColors: false,
   yearsOfExperience: 1,
   completedProjects: 10,
-  adminUsername: "amratefkandel",
-  adminPassword: "KandelAmr###14",
-  adminPin: "1414",
 
   // Custom Editable Headings & Names Across Sections
   heroGreeting: "Hello, I am",

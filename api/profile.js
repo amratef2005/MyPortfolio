@@ -1,9 +1,13 @@
 import { getPool } from './_db.js';
+import {
+  applyApiSecurityHeaders,
+  parseRequestJson,
+  requireAdminAuth,
+  sanitizeExternalUrl,
+} from './_security.js';
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  applyApiSecurityHeaders(req, res, 'POST, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -15,32 +19,17 @@ export default async function handler(req, res) {
 
   try {
     const pool = getPool();
-    const data = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    const session = await requireAdminAuth(req, res, pool);
+    if (!session) return;
 
-    // Allow credential updates from any authenticated admin session (verified via Security PIN in UI)
-    const usernameToSet = data.adminUsername || null;
-    const passwordToSet = data.adminPassword || null;
+    const data = await parseRequestJson(req, 4 * 1024 * 1024);
 
-    // Ensure availability/whatsapp/avatar columns exist and are typed TEXT
-    await pool.query(`
-      ALTER TABLE public.portfolio_profile
-      ALTER COLUMN top_avatar_url TYPE TEXT;
-      ALTER TABLE public.portfolio_profile
-      ADD COLUMN IF NOT EXISTS availability_status VARCHAR(50) DEFAULT 'available',
-      ADD COLUMN IF NOT EXISTS availability_note_ar VARCHAR(255),
-      ADD COLUMN IF NOT EXISTS availability_note_en VARCHAR(255),
-      ADD COLUMN IF NOT EXISTS show_availability_badge BOOLEAN DEFAULT TRUE,
-      ADD COLUMN IF NOT EXISTS whatsapp_status VARCHAR(50) DEFAULT 'online',
-      ADD COLUMN IF NOT EXISTS whatsapp_note_ar VARCHAR(255),
-      ADD COLUMN IF NOT EXISTS whatsapp_note_en VARCHAR(255),
-      ADD COLUMN IF NOT EXISTS show_whatsapp_status BOOLEAN DEFAULT TRUE,
-      ADD COLUMN IF NOT EXISTS hero_avatar_url TEXT DEFAULT '/drama_hero.png',
-      ADD COLUMN IF NOT EXISTS auto_extract_colors BOOLEAN DEFAULT TRUE,
-      ADD COLUMN IF NOT EXISTS extracted_colors JSONB,
-      ADD COLUMN IF NOT EXISTS font_preset VARCHAR(64),
-      ADD COLUMN IF NOT EXISTS icon_pack VARCHAR(40),
-      ADD COLUMN IF NOT EXISTS availability_icon VARCHAR(40);
-    `).catch(() => {});
+    // Credentials (adminUsername, adminPassword, adminPin) are NEVER updated from this endpoint;
+    // they require explicit Security PIN verification on /api/auth?action=update-credentials.
+    const githubUrl = data.github !== undefined ? sanitizeExternalUrl(data.github) : null;
+    const linkedinUrl = data.linkedin !== undefined ? sanitizeExternalUrl(data.linkedin) : null;
+    const whatsappUrl = data.whatsapp !== undefined ? sanitizeExternalUrl(data.whatsapp) : null;
+    const resumeUrl = data.resumeUrl !== undefined ? sanitizeExternalUrl(data.resumeUrl) : null;
 
     await pool.query(`
       UPDATE public.portfolio_profile SET
@@ -63,48 +52,62 @@ export default async function handler(req, res) {
         top_avatar_url = COALESCE($17, top_avatar_url),
         years_of_experience = COALESCE($18, years_of_experience),
         completed_projects = COALESCE($19, completed_projects),
-        admin_username = COALESCE($20, admin_username),
-        admin_password = COALESCE($21, admin_password),
-        admin_pin = COALESCE($22, admin_pin),
-        availability_status = COALESCE($23, availability_status),
-        availability_note_ar = COALESCE($24, availability_note_ar),
-        availability_note_en = COALESCE($25, availability_note_en),
-        show_availability_badge = COALESCE($26, show_availability_badge),
-        whatsapp_status = COALESCE($27, whatsapp_status),
-        whatsapp_note_ar = COALESCE($28, whatsapp_note_ar),
-        whatsapp_note_en = COALESCE($29, whatsapp_note_en),
-        show_whatsapp_status = COALESCE($30, show_whatsapp_status),
-        hero_avatar_url = COALESCE($31, hero_avatar_url),
-        auto_extract_colors = COALESCE($32, auto_extract_colors),
-        extracted_colors = COALESCE($33, extracted_colors),
-        font_preset = COALESCE($34, font_preset),
-        icon_pack = COALESCE($35, icon_pack),
-        availability_icon = COALESCE($36, availability_icon),
+        availability_status = COALESCE($20, availability_status),
+        availability_note_ar = COALESCE($21, availability_note_ar),
+        availability_note_en = COALESCE($22, availability_note_en),
+        show_availability_badge = COALESCE($23, show_availability_badge),
+        whatsapp_status = COALESCE($24, whatsapp_status),
+        whatsapp_note_ar = COALESCE($25, whatsapp_note_ar),
+        whatsapp_note_en = COALESCE($26, whatsapp_note_en),
+        show_whatsapp_status = COALESCE($27, show_whatsapp_status),
+        hero_avatar_url = COALESCE($28, hero_avatar_url),
+        auto_extract_colors = COALESCE($29, auto_extract_colors),
+        extracted_colors = COALESCE($30, extracted_colors),
+        font_preset = COALESCE($31, font_preset),
+        icon_pack = COALESCE($32, icon_pack),
+        availability_icon = COALESCE($33, availability_icon),
         updated_at = NOW()
       WHERE id = 'main_profile'
     `, [
-      data.name, data.nameAr, data.shortName, data.shortNameAr,
-      data.title, data.titleAr, data.bio, data.bioAr,
-      data.email, data.phone, data.location, data.locationAr,
-      data.github, data.linkedin, data.whatsapp,
-      data.resumeUrl, data.topAvatarUrl, data.yearsOfExperience,
-      data.completedProjects, usernameToSet, passwordToSet,
-      data.adminPin,
-      data.availabilityStatus, data.availabilityNoteAr, data.availabilityNoteEn,
-      data.showAvailabilityBadge,
-      data.whatsappStatus, data.whatsappNoteAr, data.whatsappNoteEn,
-      data.showWhatsAppStatus,
-      data.heroAvatarUrl,
-      data.autoExtractColors,
+      data.name ?? null,
+      data.nameAr ?? null,
+      data.shortName ?? null,
+      data.shortNameAr ?? null,
+      data.title ?? null,
+      data.titleAr ?? null,
+      data.bio ?? null,
+      data.bioAr ?? null,
+      data.email ?? null,
+      data.phone ?? null,
+      data.location ?? null,
+      data.locationAr ?? null,
+      githubUrl,
+      linkedinUrl,
+      whatsappUrl,
+      resumeUrl,
+      data.topAvatarUrl ?? null,
+      typeof data.yearsOfExperience === 'number' ? data.yearsOfExperience : null,
+      typeof data.completedProjects === 'number' ? data.completedProjects : null,
+      data.availabilityStatus ?? null,
+      data.availabilityNoteAr ?? null,
+      data.availabilityNoteEn ?? null,
+      typeof data.showAvailabilityBadge === 'boolean' ? data.showAvailabilityBadge : null,
+      data.whatsappStatus ?? null,
+      data.whatsappNoteAr ?? null,
+      data.whatsappNoteEn ?? null,
+      typeof data.showWhatsAppStatus === 'boolean' ? data.showWhatsAppStatus : null,
+      data.heroAvatarUrl ?? null,
+      typeof data.autoExtractColors === 'boolean' ? data.autoExtractColors : null,
       data.extractedColors ? JSON.stringify(data.extractedColors) : null,
-      data.fontPreset || null,
-      data.iconPack || null,
-      data.availabilityIcon || null
+      data.fontPreset ?? null,
+      data.iconPack ?? null,
+      data.availabilityIcon ?? null,
     ]);
 
     return res.status(200).json({ success: true });
   } catch (err) {
+    const status = err?.statusCode || 500;
     console.error('Supabase update profile error:', err);
-    return res.status(500).json({ error: err.message });
+    return res.status(status).json({ error: status >= 500 ? 'Internal server error' : err.message });
   }
 }

@@ -1,11 +1,8 @@
+require('dotenv').config({ path: '.env.local' });
 const { Pool } = require('pg');
 
 const pool = new Pool({
-  host: 'aws-0-eu-west-2.pooler.supabase.com',
-  port: 6543,
-  user: 'postgres.jwdbxlvalwaoxmnpqwza',
-  password: 'AmrAtefportfolio',
-  database: 'postgres',
+  connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }
 });
 

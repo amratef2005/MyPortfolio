@@ -7,15 +7,36 @@ import {
   subscribeToSyncEvents,
 } from '@shared/services/storageSync';
 import {
+  decryptBackupPayload,
+  encryptBackupPayload,
+  isEncryptedBackupContent,
+} from '@shared/utils/cryptoBackup';
+import {
   fetchPortfolioSnapshot,
+  checkAdminSessionApi,
+  loginAdminApi,
+  logoutAdminApi,
+  updateCredentialsApi,
   syncProfileApi,
   syncProjectApi,
   deleteProjectApi,
+  fetchMessagesApi,
+  markMessageReadApi,
   submitContactMessageApi,
   deleteMessageApi,
+  type AuthActionResult,
 } from '@shared/services/portfolioApi';
 
 const DATA_SEED_KEY = 'portfolio_seed_v13';
+
+/** Removes any sensitive credential fields before storing or exporting client profile state. */
+function stripProfileSecrets<T extends Record<string, any>>(profileObj: T): T {
+  if (!profileObj || typeof profileObj !== 'object') return profileObj;
+  const copy: Record<string, any> = { ...profileObj };
+  delete copy.adminPassword;
+  delete copy.adminPin;
+  return copy as T;
+}
 
 /** Normalizes skill categories so string arrays from DB/API become { name, level } objects. */
 function normalizeSkillCategories(rawCategories: any[]): SkillCategory[] {
@@ -69,11 +90,15 @@ interface PortfolioContextType {
   isCVModalOpen: boolean;
   setIsCVModalOpen: (open: boolean) => void;
   isAuthenticated: boolean;
-  login: (username: string, password?: string, rememberDevice?: boolean) => boolean;
-  verifyAdminCredentials: (username: string, password?: string) => boolean;
-  completeLoginSession: (rememberDevice?: boolean, deferStateSwitch?: boolean) => Promise<void>;
+  loginWithCredentials: (username: string, password: string, rememberDevice?: boolean) => Promise<AuthActionResult>;
+  unlockAdminModal: (password: string) => Promise<AuthActionResult>;
   logout: () => void;
-  updateCredentials: (username: string, password: string) => void;
+  updateAdminCredentials: (payload: {
+    currentPin: string;
+    newUsername?: string;
+    newPassword?: string;
+    newPin?: string;
+  }) => Promise<AuthActionResult>;
   updateProfile: (profile: Partial<ProfileInfo>) => void;
   addExperience: (exp: Experience) => void;
   updateExperience: (id: string, exp: Partial<Experience>) => void;
@@ -85,11 +110,11 @@ interface PortfolioContextType {
   updateCertificate: (id: string, cert: Partial<Certificate>) => void;
   deleteCertificate: (id: string) => void;
   updateSkills: (skills: SkillCategory[]) => void;
-  addMessage: (msg: Omit<ContactMessage, 'id' | 'createdAt' | 'read'>) => Promise<void>;
+  addMessage: (msg: Omit<ContactMessage, 'id' | 'createdAt' | 'read'> & { website?: string }) => Promise<void>;
   markMessageRead: (id: string) => void;
   deleteMessage: (id: string) => void;
-  exportData: () => void;
-  importData: (jsonStr: string) => boolean;
+  exportData: (passphrase?: string) => Promise<void>;
+  importData: (jsonStr: string, passphrase?: string) => Promise<boolean>;
   resetToDefault: () => void;
   refreshPortfolio: () => Promise<boolean>;
 }
@@ -123,13 +148,17 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     try {
       const parsed = JSON.parse(saved);
       if (parsed && typeof parsed === 'object') {
+        const cleanSaved = stripProfileSecrets(parsed);
+        if ('adminPassword' in parsed || 'adminPin' in parsed) {
+          localStorage.setItem('portfolio_profile', JSON.stringify(cleanSaved));
+        }
         return hydrateAndReturn({
           ...initialProfile,
-          ...parsed,
-          brandName: parsed.brandName || initialProfile.brandName || 'Amr Atef',
-          brandNameAr: parsed.brandNameAr || initialProfile.brandNameAr || 'عمرو عاطف',
-          heroAvatarUrl: parsed.heroAvatarUrl || initialProfile.heroAvatarUrl || '/drama_hero.png',
-          aboutAvatarUrl: parsed.aboutAvatarUrl || initialProfile.aboutAvatarUrl || '/about_avatar.png',
+          ...cleanSaved,
+          brandName: cleanSaved.brandName || initialProfile.brandName || 'Amr Atef',
+          brandNameAr: cleanSaved.brandNameAr || initialProfile.brandNameAr || 'عمرو عاطف',
+          heroAvatarUrl: cleanSaved.heroAvatarUrl || initialProfile.heroAvatarUrl || '/drama_hero.png',
+          aboutAvatarUrl: cleanSaved.aboutAvatarUrl || initialProfile.aboutAvatarUrl || '/about_avatar.png',
           autoExtractColors: false
         });
       }
@@ -211,16 +240,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   });
 
-  const [messages, setMessages] = useState<ContactMessage[]>(() => {
-    const saved = localStorage.getItem('portfolio_messages');
-    if (!saved) return [];
-    try {
-      const parsed = JSON.parse(saved);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
 
   const [lang, setLang] = useState<'ar' | 'en'>(() => {
     const saved = localStorage.getItem('portfolio_lang');
@@ -234,6 +254,11 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       localStorage.getItem('portfolio_admin_remember_auth') === 'true'
     );
   });
+
+  // Remove any legacy insecure plaintext messages cache from localStorage
+  useEffect(() => {
+    localStorage.removeItem('portfolio_messages');
+  }, []);
 
   // Cross-tab synchronization: Any change in Admin tab immediately reflects in Portfolio tab
   useEffect(() => {
@@ -266,37 +291,52 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
   }, []);
 
-  // Fetch live portfolio data from Supabase backend (on startup and manual refresh)
+  // Fetch live portfolio data from backend and sync cookie-backed admin session
   const refreshPortfolio = useCallback(async (): Promise<boolean> => {
     try {
-      const data = await fetchPortfolioSnapshot();
+      const [data, sessionCheck] = await Promise.all([
+        fetchPortfolioSnapshot(),
+        checkAdminSessionApi(),
+      ]);
+
+      if (sessionCheck.authenticated) {
+        setIsAuthenticated(true);
+        sessionStorage.setItem('portfolio_admin_auth', 'true');
+        if (sessionCheck.sessionId) {
+          localStorage.setItem('portfolio_admin_session_id', sessionCheck.sessionId);
+        }
+        const liveMessages = await fetchMessagesApi();
+        if (Array.isArray(liveMessages)) {
+          setMessages(liveMessages);
+        }
+      } else if (data !== null) {
+        // Server responded cleanly and rejected any local cookie/flag tampering
+        setIsAuthenticated(false);
+        setMessages([]);
+        sessionStorage.removeItem('portfolio_admin_auth');
+        localStorage.removeItem('portfolio_admin_remember_auth');
+        localStorage.removeItem('portfolio_admin_session_id');
+      }
+
       if (!data) return false;
 
       if (data.profile) {
-        const syncKey = 'portfolio_sync_2026_v1';
-        const needsYearsSync = !localStorage.getItem(syncKey);
         setProfile(prev => {
-          const merged = {
+          const cleanIncoming = stripProfileSecrets(data.profile);
+          const merged = stripProfileSecrets({
             ...prev,
-            ...data.profile,
-            extractedColors: data.profile.extractedColors ?? prev.extractedColors,
-            fontPreset: data.profile.fontPreset ?? prev.fontPreset,
-            iconPack: data.profile.iconPack ?? prev.iconPack,
-            availabilityIcon: data.profile.availabilityIcon ?? prev.availabilityIcon ?? 'auto',
-            yearsOfExperience: needsYearsSync ? 1 : (data.profile.yearsOfExperience ?? 1),
-            brandName: data.profile.brandName || initialProfile.brandName || 'Amr Atef',
-            brandNameAr: data.profile.brandNameAr || initialProfile.brandNameAr || 'عمرو عاطف',
-          };
+            ...cleanIncoming,
+            ...(sessionCheck.username ? { adminUsername: sessionCheck.username } : {}),
+            extractedColors: cleanIncoming.extractedColors ?? prev.extractedColors,
+            fontPreset: cleanIncoming.fontPreset ?? prev.fontPreset,
+            iconPack: cleanIncoming.iconPack ?? prev.iconPack,
+            availabilityIcon: cleanIncoming.availabilityIcon ?? prev.availabilityIcon ?? 'auto',
+            yearsOfExperience: cleanIncoming.yearsOfExperience ?? prev.yearsOfExperience ?? 1,
+            brandName: cleanIncoming.brandName || initialProfile.brandName || 'Amr Atef',
+            brandNameAr: cleanIncoming.brandNameAr || initialProfile.brandNameAr || 'عمرو عاطف',
+          });
           localStorage.setItem('portfolio_profile', JSON.stringify(merged));
           persistThemeCache(merged.extractedColors, merged.fontPreset, merged.iconPack);
-          if (needsYearsSync) {
-            localStorage.setItem(syncKey, 'true');
-            fetch('/api/profile', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ yearsOfExperience: 1 }),
-            }).catch(() => {});
-          }
           return merged;
         });
       }
@@ -314,10 +354,6 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setSkills(normalizedSkills);
         localStorage.setItem('portfolio_skills', JSON.stringify(normalizedSkills));
       }
-      if (Array.isArray(data.messages)) {
-        setMessages(data.messages);
-        localStorage.setItem('portfolio_messages', JSON.stringify(data.messages));
-      }
       return true;
     } catch (err: any) {
       console.log('Local/fallback mode active:', err?.message || err);
@@ -329,9 +365,9 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     void refreshPortfolio();
   }, [refreshPortfolio]);
 
-  // Sync to localStorage & apply dynamic theme variables, fonts & icon pack globally
+  // Sync to localStorage (without credentials) & apply dynamic theme variables, fonts & icon pack globally
   useEffect(() => {
-    localStorage.setItem('portfolio_profile', JSON.stringify(profile));
+    localStorage.setItem('portfolio_profile', JSON.stringify(stripProfileSecrets(profile)));
     applyThemeColors(profile.extractedColors);
     applyFontPreset(profile.fontPreset);
     applyIconPack(profile.iconPack);
@@ -375,97 +411,87 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     localStorage.setItem('portfolio_skills', JSON.stringify(skills));
   }, [skills]);
 
-  useEffect(() => {
-    localStorage.setItem('portfolio_messages', JSON.stringify(messages));
-  }, [messages]);
-
-  // Synchronize document direction, title and language dynamically
-  useEffect(() => {
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    document.documentElement.lang = lang;
-    document.title = lang === 'ar'
-      ? `${profile.nameAr || 'عمرو عاطف'} | مطور نظم خلفية .NET`
-      : `${profile.name || 'Amr Atef'} | .NET Backend Developer`;
-    localStorage.setItem('portfolio_lang', lang);
-  }, [lang, profile]);
-
-  // Auth methods
-  const verifyAdminCredentials = useCallback((username: string, password?: string) => {
-    const validUser = (profile.adminUsername || 'amratefkandel').trim().toLowerCase();
-    const validPass = profile.adminPassword || 'KandelAmr###14';
-
-    if (password !== undefined) {
-      return username.trim().toLowerCase() === validUser && password === validPass;
-    }
-    return username.trim() === validPass;
-  }, [profile.adminUsername, profile.adminPassword]);
-
-  const completeLoginSession = useCallback(async (rememberDevice = false, deferStateSwitch = false) => {
+  // Server-backed Auth methods (credentials are never verified or stored in the client)
+  const applyAuthSessionLocally = useCallback((rememberDevice: boolean, username?: string, sessionId?: string) => {
     sessionStorage.setItem('portfolio_admin_auth', 'true');
     if (rememberDevice) {
       localStorage.setItem('portfolio_admin_remember_auth', 'true');
     } else {
       localStorage.removeItem('portfolio_admin_remember_auth');
     }
-
-    const sid = `sess_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-    localStorage.setItem('portfolio_admin_session_id', sid);
-
-    const registerReq = fetch('/api/admin-sessions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId: sid }),
-      keepalive: true,
-    }).catch(() => {});
-
-    // Avoid stalling navigation if backend is slow/offline
-    await Promise.race([
-      registerReq,
-      new Promise<void>((resolveTimeout) => setTimeout(resolveTimeout, 1000)),
-    ]);
-
-    if (!deferStateSwitch) {
-      setIsAuthenticated(true);
+    if (sessionId) {
+      localStorage.setItem('portfolio_admin_session_id', sessionId);
     }
-  }, []);
-
-  const login = (username: string, password?: string, rememberDevice = false) => {
-    if (!verifyAdminCredentials(username, password)) {
-      return false;
+    if (username) {
+      setProfile((prev) => ({ ...prev, adminUsername: username }));
     }
     setIsAuthenticated(true);
-    void completeLoginSession(rememberDevice, true);
-    return true;
-  };
+    void fetchMessagesApi().then((rows) => {
+      if (Array.isArray(rows)) setMessages(rows);
+    });
+  }, []);
 
-  const logout = () => {
-    const sid = localStorage.getItem('portfolio_admin_session_id');
-    if (sid) {
-      fetch(`/api/admin-sessions?sessionId=${sid}`, { method: 'DELETE' }).catch(() => {});
-      localStorage.removeItem('portfolio_admin_session_id');
+  const loginWithCredentials = useCallback(async (
+    username: string,
+    password: string,
+    rememberDevice = false
+  ): Promise<AuthActionResult> => {
+    const result = await loginAdminApi({
+      username: username.trim(),
+      password,
+      rememberDevice,
+      mode: 'credentials',
+    });
+    if (result.ok) {
+      applyAuthSessionLocally(rememberDevice, result.username, result.sessionId);
     }
-    setIsAuthenticated(false);
+    return result;
+  }, [applyAuthSessionLocally]);
+
+  const unlockAdminModal = useCallback(async (password: string): Promise<AuthActionResult> => {
+    const result = await loginAdminApi({
+      password,
+      rememberDevice: false,
+      mode: 'pin_or_password',
+    });
+    if (result.ok) {
+      applyAuthSessionLocally(false, result.username, result.sessionId);
+    }
+    return result;
+  }, [applyAuthSessionLocally]);
+
+  const logout = useCallback(() => {
+    void logoutAdminApi();
+    localStorage.removeItem('portfolio_admin_session_id');
     sessionStorage.removeItem('portfolio_admin_auth');
     localStorage.removeItem('portfolio_admin_remember_auth');
+    localStorage.removeItem('portfolio_messages');
+    setMessages([]);
+    setIsAuthenticated(false);
     setIsAdminOpen(false);
-  };
+  }, []);
 
-  const updateCredentials = (newUsername: string, newPassword: string) => {
-    setProfile(prev => {
-      const next = {
-        ...prev,
-        adminUsername: newUsername.trim(),
-        adminPassword: newPassword,
-      };
-      localStorage.setItem('portfolio_profile', JSON.stringify(next));
-      broadcastChange('UPDATE_PROFILE', next);
-      return next;
-    });
-  };
+  const updateAdminCredentials = useCallback(async (payload: {
+    currentPin: string;
+    newUsername?: string;
+    newPassword?: string;
+    newPin?: string;
+  }): Promise<AuthActionResult> => {
+    const result = await updateCredentialsApi(payload);
+    if (result.ok && result.username) {
+      setProfile((prev) => {
+        const next = stripProfileSecrets({ ...prev, adminUsername: result.username });
+        localStorage.setItem('portfolio_profile', JSON.stringify(next));
+        broadcastChange('UPDATE_PROFILE', next);
+        return next;
+      });
+    }
+    return result;
+  }, []);
 
   const updateProfile = (updated: Partial<ProfileInfo>) => {
     setProfile(prev => {
-      const nextProfile = { ...prev, ...updated };
+      const nextProfile = stripProfileSecrets({ ...prev, ...updated });
       try {
         localStorage.setItem('portfolio_profile', JSON.stringify(nextProfile));
       } catch (err) {
@@ -578,16 +604,17 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     broadcastChange('UPDATE_SKILLS', newSkills);
   };
 
-  const addMessage = async (msg: Omit<ContactMessage, 'id' | 'createdAt' | 'read'>) => {
+  const addMessage = async (msg: Omit<ContactMessage, 'id' | 'createdAt' | 'read'> & { website?: string }) => {
+    const { website, ...cleanMsg } = msg;
     const newMessage: ContactMessage = {
-      ...msg,
+      ...cleanMsg,
       id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       createdAt: new Date().toISOString(),
       read: false
     };
     setMessages(prev => [newMessage, ...prev]);
     try {
-      await submitContactMessageApi(newMessage);
+      await submitContactMessageApi({ ...newMessage, website });
     } catch (e) {
       console.error('Supabase message error:', e);
     }
@@ -595,6 +622,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const markMessageRead = (id: string) => {
     setMessages(prev => prev.map(m => m.id === id ? { ...m, read: true } : m));
+    markMessageReadApi(id).catch(e => console.error('Supabase mark read error:', e));
   };
 
   const deleteMessage = (id: string) => {
@@ -602,30 +630,47 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     deleteMessageApi(id).catch(e => console.error('Supabase delete message error:', e));
   };
 
-  const exportData = () => {
+  const exportData = async (passphrase?: string) => {
+    const safeProfile = stripProfileSecrets(profile);
+    delete (safeProfile as Record<string, any>).adminUsername;
+
     const data = {
-      profile,
+      profile: safeProfile,
       experiences,
       projects,
       certificates,
       skills,
       messages,
       exportedAt: new Date().toISOString(),
-      version: '1.0'
+      version: '2.0-secure'
     };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+
+    const cleanPass = (passphrase || '').trim();
+    const isEncrypted = cleanPass.length > 0;
+    const content = isEncrypted
+      ? await encryptBackupPayload(data, cleanPass)
+      : JSON.stringify(data, null, 2);
+
+    const blob = new Blob([content], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `portfolio-backup-${new Date().toISOString().split('T')[0]}.json`;
+    const dateStr = new Date().toISOString().split('T')[0];
+    a.download = isEncrypted
+      ? `portfolio-backup-${dateStr}.enc.json`
+      : `portfolio-backup-${dateStr}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const importData = (jsonStr: string): boolean => {
+  const importData = async (jsonStr: string, passphrase?: string): Promise<boolean> => {
     try {
-      const data = JSON.parse(jsonStr);
-      if (data.profile) updateProfile(data.profile);
+      const rawJson = isEncryptedBackupContent(jsonStr)
+        ? await decryptBackupPayload(jsonStr, (passphrase || '').trim())
+        : jsonStr;
+
+      const data = JSON.parse(rawJson);
+      if (data.profile) updateProfile(stripProfileSecrets(data.profile));
       if (data.experiences) {
         setExperiences(data.experiences);
         localStorage.setItem('portfolio_experiences', JSON.stringify(data.experiences));
@@ -688,11 +733,10 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isCVModalOpen,
         setIsCVModalOpen,
         isAuthenticated,
-        login,
-        verifyAdminCredentials,
-        completeLoginSession,
+        loginWithCredentials,
+        unlockAdminModal,
         logout,
-        updateCredentials,
+        updateAdminCredentials,
         updateProfile,
         addExperience,
         updateExperience,

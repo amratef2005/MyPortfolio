@@ -1,24 +1,113 @@
 import type { ContactMessage, ProfileInfo, Project } from '@shared/types';
 
-function getSessionHeader(): Record<string, string> {
-  const sid = typeof window !== 'undefined' ? localStorage.getItem('portfolio_admin_session_id') || '' : '';
-  return sid ? { 'x-session-id': sid } : {};
+export interface AuthActionResult {
+  ok: boolean;
+  error?: string;
+  message?: string;
+  username?: string;
+  sessionId?: string;
 }
 
 export async function fetchPortfolioSnapshot() {
-  const res = await fetch('/api/portfolio', { cache: 'no-store' });
+  const res = await fetch('/api/portfolio', {
+    cache: 'no-store',
+    credentials: 'include',
+  });
   if (!res.ok) return null;
   return res.json();
 }
 
+export async function checkAdminSessionApi(): Promise<{
+  authenticated: boolean;
+  username?: string;
+  sessionId?: string;
+  isMaster?: boolean;
+}> {
+  try {
+    const res = await fetch('/api/auth?action=me', {
+      cache: 'no-store',
+      credentials: 'include',
+    });
+    if (!res.ok) return { authenticated: false };
+    return await res.json();
+  } catch {
+    return { authenticated: false };
+  }
+}
+
+export async function loginAdminApi(payload: {
+  username?: string;
+  password: string;
+  rememberDevice?: boolean;
+  mode?: 'credentials' | 'pin_or_password';
+}): Promise<AuthActionResult> {
+  try {
+    const res = await fetch('/api/auth?action=login', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.success) {
+      return { ok: false, error: data?.error || 'فشل تسجيل الدخول' };
+    }
+    return {
+      ok: true,
+      username: data.username,
+      sessionId: data.sessionId,
+    };
+  } catch {
+    return { ok: false, error: 'تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.' };
+  }
+}
+
+export async function logoutAdminApi(): Promise<void> {
+  try {
+    await fetch('/api/auth?action=logout', {
+      method: 'POST',
+      credentials: 'include',
+    });
+  } catch {
+    // ignore network failure during logout
+  }
+}
+
+export async function updateCredentialsApi(payload: {
+  currentPin: string;
+  newUsername?: string;
+  newPassword?: string;
+  newPin?: string;
+  revokeOtherSessions?: boolean;
+}): Promise<AuthActionResult> {
+  try {
+    const res = await fetch('/api/auth?action=update-credentials', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.success) {
+      return { ok: false, error: data?.error || 'فشل تحديث بيانات الأمان' };
+    }
+    return {
+      ok: true,
+      username: data.username,
+      message: data.message,
+    };
+  } catch {
+    return { ok: false, error: 'تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.' };
+  }
+}
+
 export async function syncProfileApi(profile: Partial<ProfileInfo>): Promise<boolean> {
+  const { adminUsername: _u, ...safeProfile } = profile;
   const res = await fetch('/api/profile', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...getSessionHeader(),
-    },
-    body: JSON.stringify(profile),
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(safeProfile),
   });
   return res.ok;
 }
@@ -26,6 +115,7 @@ export async function syncProfileApi(profile: Partial<ProfileInfo>): Promise<boo
 export async function syncProjectApi(project: Project): Promise<boolean> {
   const res = await fetch('/api/projects', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(project),
   });
@@ -35,22 +125,56 @@ export async function syncProjectApi(project: Project): Promise<boolean> {
 export async function deleteProjectApi(id: string): Promise<boolean> {
   const res = await fetch(`/api/projects?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
+    credentials: 'include',
   });
   return res.ok;
 }
 
-export async function submitContactMessageApi(message: ContactMessage): Promise<boolean> {
-  const res = await fetch('/api/contact', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(message),
+export async function fetchMessagesApi(): Promise<ContactMessage[] | null> {
+  try {
+    const res = await fetch('/api/messages', {
+      cache: 'no-store',
+      credentials: 'include',
+    });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return null;
+  }
+}
+
+export async function markMessageReadApi(id: string): Promise<boolean> {
+  const res = await fetch(`/api/messages?id=${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    credentials: 'include',
   });
   return res.ok;
+}
+
+export async function submitContactMessageApi(
+  message: ContactMessage & { website?: string }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(message),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      return { ok: false, error: data?.error || 'Failed to send message' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Network error while sending message' };
+  }
 }
 
 export async function deleteMessageApi(id: string): Promise<boolean> {
   const res = await fetch(`/api/messages?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
+    credentials: 'include',
   });
   return res.ok;
 }

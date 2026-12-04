@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Project } from '@shared/types';
 import { usePortfolio } from '@/app/providers/PortfolioContext';
 import { MOTION_EASE } from '@shared/ui/KineticAssemble';
+import { sanitizeUrl } from '@shared/utils/sanitizeUrl';
 import { 
   X, 
   ExternalLink, 
@@ -142,9 +143,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
 
         {/* Action Links */}
         <div className="flex items-center gap-4 pt-4 border-t border-white/10">
-          {project.githubUrl && (
+          {sanitizeUrl(project.githubUrl) && (
             <a
-              href={project.githubUrl}
+              href={sanitizeUrl(project.githubUrl)}
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#18181f] hover:bg-[#22222b] text-slate-200 text-sm font-semibold transition-colors border border-white/10"
@@ -153,9 +154,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
               <span>{lang === 'ar' ? 'مستودع الكود (GitHub)' : 'GitHub Repository'}</span>
             </a>
           )}
-          {project.liveUrl && (
+          {sanitizeUrl(project.liveUrl) && (
             <a
-              href={project.liveUrl}
+              href={sanitizeUrl(project.liveUrl)}
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-theme-primary to-theme-secondary hover:brightness-110 text-white text-sm font-semibold transition-colors shadow-[0_0_20px_rgba(var(--theme-primary-rgb),0.4)]"

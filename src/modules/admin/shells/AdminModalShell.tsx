@@ -424,17 +424,10 @@ export const AdminModalShell: React.FC = () => {
                     />
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-theme-primary/20 border border-orange-800/40">
-                    <label className="block text-xs font-mono text-theme-secondary font-bold mb-1">
-                      رمز الـ PIN للدخول إلى لوحة التحكم
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={8}
-                      value={profileForm.adminPin}
-                      onChange={(e) => setProfileForm({ ...profileForm, adminPin: e.target.value })}
-                      className="w-48 px-3 py-2 rounded-xl bg-[#08090C] border border-white/10 text-theme-primary text-sm font-mono font-bold"
-                    />
+                  <div className="p-4 rounded-2xl bg-theme-primary/10 border border-theme-primary/25">
+                    <p className="text-xs font-mono text-theme-secondary font-bold">
+                      لأسباب أمنية، يتم تعديل كلمة المرور والرمز التأكيدي (Security PIN) حصرياً عبر بوابة الأمان المشفرة في لوحة الإدارة (/admin).
+                    </p>
                   </div>
 
                   <button

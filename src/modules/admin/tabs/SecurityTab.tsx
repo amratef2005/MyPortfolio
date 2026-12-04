@@ -58,9 +58,9 @@ const SecretInput: React.FC<SecretInputProps> = ({
 };
 
 export const SecurityTab: React.FC<SecurityTabProps> = ({ requestConfirm }) => {
-  const { profile, updateCredentials, updateProfile } = usePortfolio();
+  const { profile, updateAdminCredentials } = usePortfolio();
 
-  const [newUsername, setNewUsername] = useState(profile.adminUsername || 'amratefkandel');
+  const [newUsername, setNewUsername] = useState(profile.adminUsername || '');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [verificationPin, setVerificationPin] = useState('');
@@ -77,7 +77,9 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ requestConfirm }) => {
   const [pinError, setPinError] = useState('');
 
   useEffect(() => {
-    setNewUsername(profile.adminUsername || 'amratefkandel');
+    if (profile.adminUsername) {
+      setNewUsername(profile.adminUsername);
+    }
   }, [profile.adminUsername]);
 
   const handleSecurityUpdate = (e: React.FormEvent) => {
@@ -85,19 +87,18 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ requestConfirm }) => {
     setSecuritySuccess('');
     setSecurityError('');
 
-    const expectedPin = (profile.adminPin || '1414').trim();
     if (!verificationPin.trim()) {
       setSecurityError('يرجى إدخال الرمز التأكيدي (Security PIN) أولاً للمتابعة.');
       return;
     }
 
-    if (verificationPin.trim() !== expectedPin) {
-      setSecurityError('الرمز التأكيدي غير صحيح! يرجى التحقق والمحاولة مرة أخرى.');
+    if (!newUsername.trim() || newUsername.trim().length < 3) {
+      setSecurityError('اسم المستخدم يجب أن لا يقل عن 3 أحرف.');
       return;
     }
 
-    if (!newUsername.trim()) {
-      setSecurityError('اسم المستخدم لا يمكن أن يكون فارغاً');
+    if (newPassword && newPassword.trim().length < 8) {
+      setSecurityError('كلمة المرور الجديدة يجب أن لا تقل عن 8 أحرف.');
       return;
     }
 
@@ -106,22 +107,34 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ requestConfirm }) => {
       return;
     }
 
-    const passwordToSet = newPassword.trim() ? newPassword : profile.adminPassword || 'KandelAmr###14';
+    const cleanUsername = newUsername.trim();
+    const cleanPin = verificationPin.trim();
+    const nextPassword = newPassword.trim() ? newPassword : undefined;
+
     requestConfirm({
       variant: 'edit',
       title: 'تأكيد تعديل بيانات الدخول',
-      description: `تم التحقق من الرمز التأكيدي بنجاح. هل تريد حفظ اسم المستخدم (${newUsername}) وكلمة المرور الجديدة؟`,
+      description: `سيتم التحقق من الرمز التأكيدي على الخادم وحفظ اسم المستخدم (${cleanUsername})${nextPassword ? ' وتشفير كلمة المرور الجديدة' : ''}.`,
       confirmLabel: 'تأكيد التحديث',
       onConfirm: () => {
-        updateCredentials(newUsername, passwordToSet);
-        updateProfile({ adminUsername: newUsername, adminPassword: passwordToSet });
-        setSecuritySuccess('تم التحقق وتحديث بيانات الدخول وكلمة المرور بنجاح!');
-        setNewPassword('');
-        setConfirmPassword('');
-        setVerificationPin('');
-        setShowNewPassword(false);
-        setShowConfirmPassword(false);
-        setShowVerificationPin(false);
+        void (async () => {
+          const result = await updateAdminCredentials({
+            currentPin: cleanPin,
+            newUsername: cleanUsername,
+            newPassword: nextPassword,
+          });
+          if (!result.ok) {
+            setSecurityError(result.error || 'فشل تحديث بيانات الدخول.');
+            return;
+          }
+          setSecuritySuccess(result.message || 'تم التحقق وتحديث بيانات الدخول وتجزئتها بأمان!');
+          setNewPassword('');
+          setConfirmPassword('');
+          setVerificationPin('');
+          setShowNewPassword(false);
+          setShowConfirmPassword(false);
+          setShowVerificationPin(false);
+        })();
       },
     });
   };
@@ -131,9 +144,8 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ requestConfirm }) => {
     setPinSuccess('');
     setPinError('');
 
-    const expectedPin = (profile.adminPin || '1414').trim();
-    if (currentPinInput.trim() !== expectedPin) {
-      setPinError('الرمز التأكيدي الحالي غير صحيح.');
+    if (!currentPinInput.trim()) {
+      setPinError('يرجى إدخال الرمز التأكيدي الحالي.');
       return;
     }
 
@@ -147,18 +159,28 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ requestConfirm }) => {
       return;
     }
 
+    const currPin = currentPinInput.trim();
     const nextPin = newPinInput.trim();
     requestConfirm({
       variant: 'edit',
       title: 'تأكيد تغيير الرمز التأكيدي',
-      description: 'سيُطلب الرمز التأكيدي الجديد في المرات القادمة عند تغيير كلمة المرور أو بيانات الدخول.',
+      description: 'سيتم التحقق من الرمز الحالي على الخادم وحفظ الرمز الجديد مجزأً بـ scrypt.',
       confirmLabel: 'تأكيد تغيير الرمز',
       onConfirm: () => {
-        updateProfile({ adminPin: nextPin });
-        setPinSuccess('تم تحديث الرمز التأكيدي (Security PIN) بنجاح!');
-        setCurrentPinInput('');
-        setNewPinInput('');
-        setConfirmPinInput('');
+        void (async () => {
+          const result = await updateAdminCredentials({
+            currentPin: currPin,
+            newPin: nextPin,
+          });
+          if (!result.ok) {
+            setPinError(result.error || 'الرمز التأكيدي الحالي غير صحيح.');
+            return;
+          }
+          setPinSuccess(result.message || 'تم تحديث الرمز التأكيدي (Security PIN) بنجاح!');
+          setCurrentPinInput('');
+          setNewPinInput('');
+          setConfirmPinInput('');
+        })();
       },
     });
   };

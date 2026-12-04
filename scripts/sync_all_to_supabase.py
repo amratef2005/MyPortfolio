@@ -1,15 +1,12 @@
+import os
 import psycopg2
 import json
 
 def get_connection():
-    return psycopg2.connect(
-        host="aws-0-eu-west-2.pooler.supabase.com",
-        port=6543,
-        user="postgres.jwdbxlvalwaoxmnpqwza",
-        password="AmrAtefportfolio",
-        dbname="postgres",
-        sslmode="require"
-    )
+    dsn = os.environ.get("DATABASE_URL")
+    if not dsn:
+        raise RuntimeError("Set DATABASE_URL environment variable before running this script.")
+    return psycopg2.connect(dsn, sslmode="require")
 
 def sync_database():
     conn = get_connection()
@@ -40,9 +37,9 @@ def sync_database():
         top_avatar_url VARCHAR(255),
         years_of_experience INT DEFAULT 2,
         completed_projects INT DEFAULT 10,
-        admin_username VARCHAR(100) DEFAULT 'admin',
-        admin_password VARCHAR(100) DEFAULT 'admin123',
-        admin_pin VARCHAR(20) DEFAULT '1234',
+        admin_username VARCHAR(100),
+        admin_password TEXT,
+        admin_pin TEXT,
         updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
     );
     """)
@@ -138,23 +135,18 @@ def sync_database():
         "resume_url": "/Amr_Atef_Resume.pdf",
         "top_avatar_url": "/my.jpg",
         "years_of_experience": 2,
-        "completed_projects": 10,
-        "admin_username": "admin",
-        "admin_password": "admin123",
-        "admin_pin": "1234"
+        "completed_projects": 10
     }
 
     cur.execute("""
     INSERT INTO public.portfolio_profile (
         id, name, name_ar, short_name, short_name_ar, title, title_ar, bio, bio_ar,
         email, phone, location, location_ar, github, linkedin, whatsapp,
-        resume_url, top_avatar_url, years_of_experience, completed_projects,
-        admin_username, admin_password, admin_pin, updated_at
+        resume_url, top_avatar_url, years_of_experience, completed_projects, updated_at
     ) VALUES (
         %(id)s, %(name)s, %(name_ar)s, %(short_name)s, %(short_name_ar)s, %(title)s, %(title_ar)s, %(bio)s, %(bio_ar)s,
         %(email)s, %(phone)s, %(location)s, %(location_ar)s, %(github)s, %(linkedin)s, %(whatsapp)s,
-        %(resume_url)s, %(top_avatar_url)s, %(years_of_experience)s, %(completed_projects)s,
-        %(admin_username)s, %(admin_password)s, %(admin_pin)s, NOW()
+        %(resume_url)s, %(top_avatar_url)s, %(years_of_experience)s, %(completed_projects)s, NOW()
     )
     ON CONFLICT (id) DO UPDATE SET
         name = EXCLUDED.name,

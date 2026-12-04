@@ -1,35 +1,58 @@
 import { getPool } from './_db.js';
+import {
+  applyApiSecurityHeaders,
+  decryptText,
+  requireAdminAuth,
+} from './_security.js';
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  applyApiSecurityHeaders(req, res, 'GET, PATCH, DELETE, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
-  const pool = getPool();
+  try {
+    const pool = getPool();
+    const session = await requireAdminAuth(req, res, pool);
+    if (!session) return;
 
-  if (req.method === 'GET') {
-    try {
+    const urlObj = new URL(req.url || '/api/messages', 'http://localhost');
+
+    if (req.method === 'GET') {
       const result = await pool.query('SELECT * FROM public.portfolio_messages ORDER BY created_at DESC');
-      return res.status(200).json(result.rows);
-    } catch (err) {
-      return res.status(500).json({ error: err.message });
+      const messages = result.rows.map((r) => ({
+        id: r.id,
+        name: decryptText(r.name),
+        email: decryptText(r.email),
+        subject: decryptText(r.subject || ''),
+        message: decryptText(r.message),
+        createdAt: r.created_at,
+        read: Boolean(r.read),
+      }));
+      return res.status(200).json(messages);
     }
-  }
 
-  if (req.method === 'DELETE') {
-    try {
-      const id = req.query.id || (req.url && req.url.split('/').pop());
-      if (!id) return res.status(400).json({ error: 'Missing id' });
+    if (req.method === 'PATCH') {
+      const id = String(req.query?.id || urlObj.searchParams.get('id') || '').trim();
+      if (!id || id.length > 100) return res.status(400).json({ error: 'Missing or invalid id' });
+      await pool.query('UPDATE public.portfolio_messages SET read = TRUE WHERE id = $1', [id]);
+      return res.status(200).json({ success: true });
+    }
+
+    if (req.method === 'DELETE') {
+      const pathTail = urlObj.pathname.startsWith('/api/messages/')
+        ? decodeURIComponent(urlObj.pathname.slice('/api/messages/'.length))
+        : '';
+      const id = String(req.query?.id || urlObj.searchParams.get('id') || pathTail || '').trim();
+      if (!id || id.length > 100) return res.status(400).json({ error: 'Missing or invalid id' });
       await pool.query('DELETE FROM public.portfolio_messages WHERE id = $1', [id]);
       return res.status(200).json({ success: true });
-    } catch (err) {
-      return res.status(500).json({ error: err.message });
     }
-  }
 
-  return res.status(405).json({ error: 'Method not allowed' });
+    return res.status(405).json({ error: 'Method not allowed' });
+  } catch (err) {
+    console.error('Messages API error:', err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
 }

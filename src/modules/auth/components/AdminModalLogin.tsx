@@ -9,27 +9,33 @@ export const AdminModalLogin: React.FC = () => {
     lang,
     setLang,
     setIsAdminOpen,
-    verifyAdminCredentials,
-    completeLoginSession,
+    unlockAdminModal,
   } = usePortfolio();
 
   const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState(false);
+  const [pinError, setPinError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const modalLoginFormRef = React.useRef<HTMLFormElement | null>(null);
   const t = adminTranslations[lang];
 
   useEffect(() => {
-    setPinError(false);
+    setPinError('');
   }, [lang]);
 
   const handleLoginSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!verifyAdminCredentials(pinInput)) {
-      setPinError(true);
+    if (isSubmitting || !pinInput.trim()) return;
+
+    setIsSubmitting(true);
+    setPinError('');
+    const res = await unlockAdminModal(pinInput);
+    setIsSubmitting(false);
+
+    if (!res.ok) {
+      setPinError(res.error || t.loginError);
       return;
     }
 
-    setPinError(false);
     const formEl = modalLoginFormRef.current;
     try {
       const CredCtor = (window as any).PasswordCredential;
@@ -37,7 +43,7 @@ export const AdminModalLogin: React.FC = () => {
         const cred = formEl
           ? new CredCtor(formEl)
           : new CredCtor({
-              id: (profile.adminUsername || 'amratefkandel').trim(),
+              id: (profile.adminUsername || 'admin').trim(),
               password: pinInput,
               name: profile.name || 'Portfolio Admin',
             });
@@ -46,8 +52,6 @@ export const AdminModalLogin: React.FC = () => {
     } catch {
       // Ignore gracefully on browsers without Credential Management API
     }
-
-    await completeLoginSession(false, false);
   };
 
   return (
@@ -113,21 +117,22 @@ export const AdminModalLogin: React.FC = () => {
             value={pinInput}
             onChange={(e) => {
               setPinInput(e.target.value);
-              setPinError(false);
+              setPinError('');
             }}
             placeholder={t.loginPlaceholder}
             className="w-full text-center text-base tracking-[0.15em] py-3 rounded-xl bg-[#08090C] border border-white/10 focus:border-white/30 text-white outline-none font-mono"
           />
 
-          {pinError && <p className="text-rose-400 text-xs font-mono">{t.loginError}</p>}
+          {pinError && <p className="text-rose-400 text-xs font-mono">{pinError}</p>}
 
           <button
             type="submit"
+            disabled={isSubmitting}
             style={{
               background: 'linear-gradient(135deg, var(--theme-primary), var(--theme-secondary))',
               boxShadow: '0 8px 24px -6px rgba(var(--theme-primary-rgb), 0.45)',
             }}
-            className="btn-sheen w-full py-3 rounded-xl hover:brightness-110 text-white font-bold text-sm transition-all flex items-center justify-center gap-2"
+            className="btn-sheen w-full py-3 rounded-xl hover:brightness-110 text-white font-bold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-65"
           >
             <Unlock className="w-4 h-4" />
             <span>{t.loginButton}</span>

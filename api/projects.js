@@ -1,19 +1,30 @@
 import { getPool } from './_db.js';
+import {
+  applyApiSecurityHeaders,
+  parseRequestJson,
+  requireAdminAuth,
+  sanitizeExternalUrl,
+} from './_security.js';
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  applyApiSecurityHeaders(req, res, 'POST, DELETE, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
-  const pool = getPool();
+  try {
+    const pool = getPool();
+    const session = await requireAdminAuth(req, res, pool);
+    if (!session) return;
 
-  if (req.method === 'POST') {
-    try {
-      const p = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    if (req.method === 'POST') {
+      const p = await parseRequestJson(req, 4 * 1024 * 1024);
+      const id = typeof p.id === 'string' ? p.id.trim().slice(0, 100) : '';
+      if (!id) {
+        return res.status(400).json({ error: 'Valid project id is required' });
+      }
+
       await pool.query(`
         INSERT INTO public.portfolio_projects (
           id, title, title_ar, tagline, tagline_ar, description, description_ar,
@@ -39,29 +50,45 @@ export default async function handler(req, res) {
           image = EXCLUDED.image,
           updated_at = NOW()
       `, [
-        p.id, p.title, p.titleAr, p.tagline, p.taglineAr,
-        p.description, p.descriptionAr, p.category, p.featured,
-        p.badge, JSON.stringify(p.architecture || []), JSON.stringify(p.technologies || []),
-        JSON.stringify(p.metrics || []), JSON.stringify(p.features || []),
-        p.githubUrl, p.liveUrl, p.image
+        id,
+        p.title || '',
+        p.titleAr || '',
+        p.tagline || '',
+        p.taglineAr || '',
+        p.description || '',
+        p.descriptionAr || '',
+        p.category || '.NET & Backend',
+        Boolean(p.featured),
+        p.badge || '',
+        JSON.stringify(Array.isArray(p.architecture) ? p.architecture : []),
+        JSON.stringify(Array.isArray(p.technologies) ? p.technologies : []),
+        JSON.stringify(Array.isArray(p.metrics) ? p.metrics : []),
+        JSON.stringify(Array.isArray(p.features) ? p.features : []),
+        sanitizeExternalUrl(p.githubUrl),
+        sanitizeExternalUrl(p.liveUrl),
+        p.image || null,
       ]);
-      return res.status(200).json({ success: true });
-    } catch (err) {
-      console.error('Projects save error:', err);
-      return res.status(500).json({ error: err.message });
-    }
-  }
 
-  if (req.method === 'DELETE') {
-    try {
-      const id = req.query.id || (req.url && req.url.split('/').pop());
-      if (!id) return res.status(400).json({ error: 'Missing id' });
+      return res.status(200).json({ success: true });
+    }
+
+    if (req.method === 'DELETE') {
+      const urlObj = new URL(req.url || '/api/projects', 'http://localhost');
+      const pathTail = urlObj.pathname.startsWith('/api/projects/')
+        ? decodeURIComponent(urlObj.pathname.slice('/api/projects/'.length))
+        : '';
+      const id = String(req.query?.id || urlObj.searchParams.get('id') || pathTail || '').trim();
+      if (!id || id.length > 100) {
+        return res.status(400).json({ error: 'Missing or invalid id' });
+      }
       await pool.query('DELETE FROM public.portfolio_projects WHERE id = $1', [id]);
       return res.status(200).json({ success: true });
-    } catch (err) {
-      return res.status(500).json({ error: err.message });
     }
-  }
 
-  return res.status(405).json({ error: 'Method not allowed' });
+    return res.status(405).json({ error: 'Method not allowed' });
+  } catch (err) {
+    const status = err?.statusCode || 500;
+    console.error('Projects API error:', err);
+    return res.status(status).json({ error: status >= 500 ? 'Internal server error' : err.message });
+  }
 }

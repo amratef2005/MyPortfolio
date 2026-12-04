@@ -131,9 +131,7 @@ export interface ProfileInfo {
   };
   yearsOfExperience: number;
   completedProjects: number;
-  adminUsername?: string; // default "admin"
-  adminPassword?: string; // default "admin123"
-  adminPin?: string;
+  adminUsername?: string; // populated only for authenticated admin sessions
 
   // Custom Editable Headings & Names Across Sections
   heroGreeting?: string;

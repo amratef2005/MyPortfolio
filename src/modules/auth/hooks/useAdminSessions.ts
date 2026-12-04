@@ -23,15 +23,19 @@ export function useAdminSessions(isAuthenticated: boolean, logout: () => void) {
     if (!isAuthenticated) return;
     setLoadingSessions(true);
     try {
-      const sid = typeof window !== 'undefined' ? localStorage.getItem('portfolio_admin_session_id') || '' : '';
-      const res = await fetch(`/api/admin-sessions?sessionId=${encodeURIComponent(sid)}`, {
-        headers: { 'x-session-id': sid },
+      const res = await fetch('/api/admin-sessions', {
+        cache: 'no-store',
+        credentials: 'include',
       });
+      if (res.status === 401) {
+        logout();
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         setActiveSessionsCount(data.count ?? data.activeSessionsCount ?? (data.sessions ? data.sessions.length : 0));
         setSessions(data.sessions || []);
-        if (sid && (data.isCurrentActive === false || data.isCurrentSessionActive === false)) {
+        if (data.isCurrentActive === false || data.isCurrentSessionActive === false) {
           alert('تم إنهاء جلستك على هذا الجهاز (تم تسجيل الخروج بواسطة الإدارة).');
           logout();
         }

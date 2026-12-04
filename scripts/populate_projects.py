@@ -1,14 +1,11 @@
+import os
 import psycopg2
 import json
 
-conn = psycopg2.connect(
-    host="aws-0-eu-west-2.pooler.supabase.com",
-    port=6543,
-    user="postgres.jwdbxlvalwaoxmnpqwza",
-    password="AmrAtefportfolio",
-    dbname="postgres",
-    sslmode="require"
-)
+dsn = os.environ.get("DATABASE_URL")
+if not dsn:
+    raise RuntimeError("Set DATABASE_URL environment variable before running this script.")
+conn = psycopg2.connect(dsn, sslmode="require")
 cur = conn.cursor()
 
 projects = [

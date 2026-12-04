@@ -4,6 +4,7 @@ import { usePortfolio } from '@/app/providers/PortfolioContext';
 import { Award, Download, Eye, ExternalLink, ShieldCheck, X } from 'lucide-react';
 import { AssembleItem, MOTION_EASE } from '@shared/ui/KineticAssemble';
 import { Certificate } from '@shared/types';
+import { sanitizeUrl } from '@shared/utils/sanitizeUrl';
 
 export const Certificates: React.FC = () => {
   const { certificates, lang } = usePortfolio();
@@ -105,7 +106,7 @@ export const Certificates: React.FC = () => {
                     </button>
 
                     <a
-                      href={cert.fileUrl}
+                      href={sanitizeUrl(cert.fileUrl) || '#'}
                       download
                       target="_blank"
                       rel="noreferrer"
@@ -166,24 +167,28 @@ export const Certificates: React.FC = () => {
 
                 {/* PDF Preview Frame or Embed */}
                 <div className="w-full h-80 sm:h-96 rounded-2xl overflow-hidden bg-[#050505] border border-white/10 flex items-center justify-center mb-6">
-                  <iframe
-                    src={selectedCert.fileUrl}
-                    title={selectedCert.title}
-                    className="w-full h-full border-0"
-                  />
+                  {sanitizeUrl(selectedCert.fileUrl) && (
+                    <iframe
+                      src={sanitizeUrl(selectedCert.fileUrl)}
+                      title={selectedCert.title}
+                      className="w-full h-full border-0"
+                    />
+                  )}
                 </div>
 
                 {/* Download / Open full file */}
                 <div className="flex justify-end gap-3">
-                  <a
-                    href={selectedCert.fileUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-theme-primary to-theme-secondary text-white font-bold text-sm shadow-[0_0_20px_rgba(var(--theme-primary-rgb),0.4)]"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    <span>{lang === 'ar' ? 'فتح في علامة تبويب جديدة' : 'Open Full Certificate'}</span>
-                  </a>
+                  {sanitizeUrl(selectedCert.fileUrl) && (
+                    <a
+                      href={sanitizeUrl(selectedCert.fileUrl)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-theme-primary to-theme-secondary text-white font-bold text-sm shadow-[0_0_20px_rgba(var(--theme-primary-rgb),0.4)]"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      <span>{lang === 'ar' ? 'فتح في علامة تبويب جديدة' : 'Open Full Certificate'}</span>
+                    </a>
+                  )}
                 </div>
               </div>
             </motion.div>
