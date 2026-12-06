@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Sparkles,
   Laptop,
   Clock,
   BadgeCheck,
@@ -36,8 +35,8 @@ export const AVAILABILITY_ICON_OPTIONS: AvailabilityIconOption[] = [
     id: 'auto',
     labelAr: 'تلقائي عصري',
     labelEn: 'Auto Modern',
-    descAr: 'يتغير تلقائياً حسب الحالة (Sparkles / Laptop / Clock)',
-    descEn: 'Adapts by status (Sparkles / Laptop / Clock)',
+    descAr: 'يتغير تلقائياً حسب الحالة (BadgeCheck / Laptop / Clock)',
+    descEn: 'Adapts by status (BadgeCheck / Laptop / Clock)',
     isAuto: true,
   },
   {
@@ -64,7 +63,7 @@ export const AVAILABILITY_ICON_OPTIONS: AvailabilityIconOption[] = [
 ];
 
 const AUTO_MODERN_MAP: Record<AvailabilityStatusType, React.ComponentType<{ className?: string }>> = {
-  available: Sparkles,
+  available: BadgeCheck,
   busy: Laptop,
   offline: Clock,
 };
@@ -96,9 +95,9 @@ export function resolveAvailabilityIconComponent(
 ): React.ComponentType<{ className?: string }> | null {
   const mode = icon || 'auto';
   if (mode === 'none') return null;
-  if (mode === 'auto') return AUTO_MODERN_MAP[status] || Sparkles;
+  if (mode === 'auto') return AUTO_MODERN_MAP[status] || BadgeCheck;
   if (mode === 'auto-tech') return AUTO_TECH_MAP[status] || BadgeCheck;
-  return STATIC_ICON_MAP[mode] || Sparkles;
+  return STATIC_ICON_MAP[mode] || BadgeCheck;
 }
 
 export const AvailabilityBadgeIcon: React.FC<{

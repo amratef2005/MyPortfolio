@@ -7,9 +7,9 @@ import {
   FileText,
   Users,
   Layers,
-  Loader2,
-  Cpu
+  Loader2
 } from 'lucide-react';
+import { AboutEmblemIcon, PremiumBadgePill } from '@shared/ui/PremiumIcons';
 
 export const About: React.FC = () => {
   const { lang, profile, experiences, projects, certificates, skills, setIsCVModalOpen } = usePortfolio();
@@ -76,10 +76,9 @@ export const About: React.FC = () => {
           >
             <StaggerItem direction="right" distance={22}>
               {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#121215] border border-theme-primary/20 text-theme-secondary text-xs font-mono mb-2">
-                <Cpu className="w-3.5 h-3.5 text-theme-primary" />
-                <span>{lang === 'ar' ? 'نبذة عني والتخصص' : 'About Me & Specialization'}</span>
-              </div>
+              <PremiumBadgePill icon={<AboutEmblemIcon className="w-3.5 h-3.5" />} className="mb-2">
+                {lang === 'ar' ? 'نبذة عني والتخصص' : 'About Me & Specialization'}
+              </PremiumBadgePill>
 
               {/* Subtitle: "Backend Architecture & Engineering" */}
               <p className="text-sm sm:text-base font-mono uppercase tracking-widest text-theme-secondary font-bold">

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePortfolio } from '@/app/providers/PortfolioContext';
-import { Award, Download, Eye, ExternalLink, ShieldCheck, X } from 'lucide-react';
+import { Building2, Download, Eye, ExternalLink, X } from 'lucide-react';
+import { CredentialsSealIcon, VerifiedCrestIcon, PremiumBadgePill } from '@shared/ui/PremiumIcons';
 import { AssembleItem, MOTION_EASE } from '@shared/ui/KineticAssemble';
 import { Certificate } from '@shared/types';
 import { sanitizeUrl } from '@shared/utils/sanitizeUrl';
@@ -25,10 +26,9 @@ export const Certificates: React.FC = () => {
         {/* Section Header */}
         <AssembleItem direction="top" distance={22} delay={0.12}>
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12 lg:mb-16">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#121215] border border-theme-primary/20 text-theme-secondary text-xs font-mono mb-3">
-              <Award className="w-3.5 h-3.5 text-theme-primary" />
-              <span>{lang === 'ar' ? 'الشهادات والاعتمادات الاحترافية' : 'Verified Credentials & Certificates'}</span>
-            </div>
+            <PremiumBadgePill icon={<CredentialsSealIcon className="w-3.5 h-3.5" />} className="mb-3">
+              {lang === 'ar' ? 'الشهادات والاعتمادات الاحترافية' : 'Verified Credentials & Certificates'}
+            </PremiumBadgePill>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-[1.2]">
               {lang === 'ar' ? (
                 <>
@@ -69,8 +69,10 @@ export const Certificates: React.FC = () => {
                   <div>
                     {/* Badge & Date */}
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-theme-primary/10 border border-theme-primary/20 text-theme-secondary text-xs font-mono font-medium">
-                        <ShieldCheck className="w-3.5 h-3.5 text-theme-primary" />
+                      <span className="inline-flex items-center gap-2 ps-1.5 pe-3 py-1 rounded-full bg-gradient-to-b from-theme-primary/15 to-theme-primary/5 border border-theme-primary/25 text-theme-secondary text-xs font-mono font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                        <span className="w-4 h-4 rounded-full bg-theme-primary/20 flex items-center justify-center text-theme-primary">
+                          <VerifiedCrestIcon className="w-3 h-3" />
+                        </span>
                         {lang === 'ar' ? (cert.badgeAr || cert.badge || 'شهادة معتمدة') : (cert.badge || 'Certified')}
                       </span>
                       <span className="text-xs font-mono text-slate-400">
@@ -85,7 +87,7 @@ export const Certificates: React.FC = () => {
 
                     {/* Issuer Organization */}
                     <p className="text-sm font-semibold text-theme-secondary/90 mb-4 flex items-center gap-1.5">
-                      <Award className="w-4 h-4 text-theme-primary shrink-0" />
+                      <Building2 className="w-4 h-4 text-theme-primary shrink-0" />
                       <span>{lang === 'ar' ? cert.issuerAr : cert.issuer}</span>
                     </p>
 

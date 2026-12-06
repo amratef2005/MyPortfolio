@@ -228,19 +228,19 @@ export const AdminPageShell: React.FC = () => {
                           }`}
                         >
                           {(profileForm.availabilityStatus || 'available') === 'available'
-                            ? 'متاح للعمل (Available) 🟢'
+                            ? 'متاح للعمل (Available)'
                             : profileForm.availabilityStatus === 'busy'
-                            ? 'مشغول بمشاريع (Busy) 🟡'
-                            : 'غير متاح (Offline) ⚪'}
+                            ? 'مشغول بمشاريع (Busy)'
+                            : 'غير متاح (Offline)'}
                         </span>
                       </h3>
                       <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-[1.75]">
                         واتساب:{' '}
                         {(profileForm.whatsappStatus || 'online') === 'online'
-                          ? 'متصل للرد الفوري 🟢'
+                          ? 'متصل للرد الفوري'
                           : profileForm.whatsappStatus === 'delayed'
-                          ? 'الرد خلال ساعات 🟡'
-                          : 'غير متصل ⚪'}
+                          ? 'الرد خلال ساعات'
+                          : 'غير متصل'}
                       </p>
                     </div>
                   </div>

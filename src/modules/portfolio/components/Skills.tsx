@@ -1,7 +1,6 @@
 import React from 'react';
 import { usePortfolio } from '@/app/providers/PortfolioContext';
 import {
-  Cpu,
   Server,
   Database,
   Zap,
@@ -12,6 +11,7 @@ import {
   Lock,
   GitBranch
 } from 'lucide-react';
+import { SkillsEmblemIcon, PremiumBadgePill } from '@shared/ui/PremiumIcons';
 import {
   AssembleItem,
   StaggerGroup,
@@ -123,10 +123,9 @@ export const Skills: React.FC = () => {
         {/* Section Header */}
         <AssembleItem direction="top" distance={22} delay={0.12}>
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12 lg:mb-16">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#121215] border border-theme-primary/20 text-theme-secondary text-xs font-mono mb-3">
-              <Cpu className="w-3.5 h-3.5 text-theme-primary" />
-              <span>{lang === 'ar' ? 'القدرات والمهارات التقنية' : 'Technical Skills & Capabilities'}</span>
-            </div>
+            <PremiumBadgePill icon={<SkillsEmblemIcon className="w-3.5 h-3.5" />} className="mb-3">
+              {lang === 'ar' ? 'القدرات والمهارات التقنية' : 'Technical Skills & Capabilities'}
+            </PremiumBadgePill>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-[1.2]">
               {lang === 'ar' ? (
                 <>

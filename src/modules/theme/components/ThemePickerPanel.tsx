@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Palette, RotateCcw, Check, Sparkles, Type, Activity, FolderGit2, Mail, ShieldCheck, Layers } from 'lucide-react';
+import { Palette, RotateCcw, Check, SlidersHorizontal, Type, Activity, FolderGit2, Mail, ShieldCheck, Layers, Terminal } from 'lucide-react';
 import { usePortfolio } from '@/app/providers/PortfolioContext';
 import {
   THEME_PRESETS,
@@ -299,7 +299,7 @@ export const ThemePickerPanel: React.FC<{ onSaved?: () => void }> = ({ onSaved }
         <div className="xl:col-span-7 quantix-card p-5 space-y-4">
           <div>
             <h4 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-theme-primary" />
+              <SlidersHorizontal className="w-4 h-4 text-theme-primary" />
               {t.customTitle}
             </h4>
             <p className="text-[11px] text-slate-400 mt-0.5">{t.rgbSphereHint}</p>
@@ -509,7 +509,7 @@ export const ThemePickerPanel: React.FC<{ onSaved?: () => void }> = ({ onSaved }
                 <div
                   className={`p-3 rounded-xl bg-black/40 border border-white/[0.06] flex items-center justify-between gap-2 ${previewClass}`}
                 >
-                  {[Activity, FolderGit2, Mail, ShieldCheck, Sparkles].map((SampleIcon, i) => (
+                  {[Activity, FolderGit2, Mail, ShieldCheck, Terminal].map((SampleIcon, i) => (
                     <span
                       key={i}
                       className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.07] flex items-center justify-center text-theme-primary"

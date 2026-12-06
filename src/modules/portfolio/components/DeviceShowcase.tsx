@@ -15,7 +15,8 @@ import {
   ShoppingCart,
   CheckCircle2,
   TrendingUp,
-  Clock
+  Clock,
+  Lock
 } from 'lucide-react';
 
 export const DeviceShowcase: React.FC = () => {
@@ -116,7 +117,7 @@ export const DeviceShowcase: React.FC = () => {
                   </div>
                   {/* URL Bar */}
                   <div className="bg-[#0b0e14] px-4 py-1 rounded-md text-[11px] font-mono text-slate-400 border border-white/5 flex items-center gap-2 w-1/2 max-w-sm justify-center">
-                    <span className="text-emerald-400">🔒</span>
+                    <Lock className="w-3 h-3 text-emerald-400 shrink-0" />
                     <span className="truncate">https://admin.mot7km.com/dashboard/overview</span>
                   </div>
                   <div className="flex items-center gap-2 text-slate-500 text-xs">
@@ -160,9 +161,9 @@ export const DeviceShowcase: React.FC = () => {
                     </div>
 
                     <div className="p-2.5 sm:p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-                      <span className="text-[10px] sm:text-xs text-slate-400 block font-mono">رؤى الذكاء الاصطناعي</span>
+                      <span className="text-[10px] sm:text-xs text-slate-400 block font-mono">تحليلات المبيعات</span>
                       <span className="text-xs sm:text-sm font-bold text-indigo-400 block truncate">عرض كومبو العشاء</span>
-                      <span className="text-[9px] sm:text-[10px] text-slate-400 font-mono block mt-0.5">توصية ذكية نشطة</span>
+                      <span className="text-[9px] sm:text-[10px] text-slate-400 font-mono block mt-0.5">أعلى صنف مبيعاً اليوم</span>
                     </div>
                   </div>
 
@@ -178,8 +179,9 @@ export const DeviceShowcase: React.FC = () => {
               </div>
               {/* MacBook Base */}
               <div className="w-[102%] macbook-base" />
-              <p className="text-[11px] font-mono text-slate-400 mt-3 text-center">
-                💻 {lang === 'ar' ? 'واجهة لوحة التحكم على شاشات الحواسيب المكتبية والمحمولة' : 'Admin Dashboard on Desktop & Laptop screens'}
+              <p className="text-[11px] font-mono text-slate-400 mt-3 text-center flex items-center justify-center gap-1.5">
+                <Laptop className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>{lang === 'ar' ? 'واجهة لوحة التحكم على شاشات الحواسيب المكتبية والمحمولة' : 'Admin Dashboard on Desktop & Laptop screens'}</span>
               </p>
             </div>
           )}
@@ -279,8 +281,9 @@ export const DeviceShowcase: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <p className="text-[11px] font-mono text-slate-400 mt-3 text-center">
-                📱 {lang === 'ar' ? 'منيو الويب التفاعلي فائق السرعة عبر مسح الـ QR للهواتف الذكية' : 'Public QR Interactive Web Menu on Mobile Phones'}
+              <p className="text-[11px] font-mono text-slate-400 mt-3 text-center flex items-center justify-center gap-1.5">
+                <Smartphone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>{lang === 'ar' ? 'منيو الويب التفاعلي فائق السرعة عبر مسح الـ QR للهواتف الذكية' : 'Public QR Interactive Web Menu on Mobile Phones'}</span>
               </p>
             </div>
           )}
@@ -316,8 +319,9 @@ export const DeviceShowcase: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <p className="text-[11px] font-mono text-slate-400 mt-3 text-center">
-                📟 {lang === 'ar' ? 'واجهة التابلت للأجهزة اللوحية والتعليم الأكاديمي' : 'Tablet View for Academic & Enterprise users'}
+              <p className="text-[11px] font-mono text-slate-400 mt-3 text-center flex items-center justify-center gap-1.5">
+                <Tablet className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>{lang === 'ar' ? 'واجهة التابلت للأجهزة اللوحية والتعليم الأكاديمي' : 'Tablet View for Academic & Enterprise users'}</span>
               </p>
             </div>
           )}
