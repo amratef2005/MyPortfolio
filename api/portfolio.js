@@ -1,8 +1,23 @@
 import { getPool } from './_db.js';
 import { applyApiSecurityHeaders, getActiveAdminSession, sanitizeExternalUrl } from './_security.js';
 
+function parseJsonColumn(value) {
+  if (!value) return null;
+  if (typeof value === 'object') return value;
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export default async function handler(req, res) {
   applyApiSecurityHeaders(req, res, 'GET, OPTIONS');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -87,7 +102,7 @@ export default async function handler(req, res) {
       showWhatsAppStatus: pRow.show_whatsapp_status !== false,
       heroAvatarUrl: pRow.hero_avatar_url || '/drama_hero.png',
       autoExtractColors: pRow.auto_extract_colors !== false,
-      extractedColors: pRow.extracted_colors || null,
+      extractedColors: parseJsonColumn(pRow.extracted_colors),
       fontPreset: pRow.font_preset || null,
       iconPack: pRow.icon_pack || null
     } : null;

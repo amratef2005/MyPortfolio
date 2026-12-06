@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Radio, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Radio, RefreshCw, X } from 'lucide-react';
 import type { Certificate, Project } from '@shared/types';
 import { ConfirmActionModal, ConfirmActionState } from '@shared/ui/ConfirmActionModal';
 import { usePortfolio } from '@/app/providers/PortfolioContext';
@@ -35,6 +35,8 @@ export const AdminPageShell: React.FC = () => {
     isAuthenticated,
     logout,
     refreshPortfolio,
+    syncError,
+    clearSyncError,
   } = usePortfolio();
 
   const [activeTab, setActiveTab] = useActiveAdminTab();
@@ -134,6 +136,22 @@ export const AdminPageShell: React.FC = () => {
           onTouchEnd={handleTouchEnd}
           className="flex-1 p-3.5 sm:p-6 lg:p-8 overflow-y-auto max-w-6xl w-full min-w-0 pb-[max(6.75rem,calc(env(safe-area-inset-bottom)+5.75rem))] lg:pb-8"
         >
+          {syncError && (
+            <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-amber-200">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>{syncError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={clearSyncError}
+                className="text-amber-300/80 hover:text-amber-100 transition-colors shrink-0"
+                aria-label="Dismiss sync warning"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
           {(pullDistance > 0 || isRefreshing) && (
             <div
               className="lg:hidden flex items-center justify-center gap-2 overflow-hidden transition-all duration-150 mb-3"

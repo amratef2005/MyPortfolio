@@ -23,6 +23,18 @@ export const initialProfile: ProfileInfo = {
   heroAvatarUrl: "/drama_hero.png",
   aboutAvatarUrl: "/about_avatar.png",
   autoExtractColors: false,
+  extractedColors: {
+    primary: "#3C9DFF",
+    primaryRgb: "60, 157, 255",
+    secondary: "#3369FF",
+    secondaryRgb: "51, 105, 255",
+    accent: "#1398FF",
+    accentRgb: "19, 152, 255",
+    glow: "rgba(60, 157, 255, 0.45)",
+    glowSecondary: "rgba(51, 105, 255, 0.3)",
+  },
+  fontPreset: "plex-jakarta",
+  iconPack: "duotone-glow",
   yearsOfExperience: 1,
   completedProjects: 10,
 

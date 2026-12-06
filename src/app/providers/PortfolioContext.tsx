@@ -29,6 +29,20 @@ import {
 
 const DATA_SEED_KEY = 'portfolio_seed_v13';
 
+/** Normalizes extractedColors whether received as an object or a JSON string. */
+function normalizeExtractedColors(raw: unknown): ProfileInfo['extractedColors'] | undefined {
+  if (!raw) return undefined;
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? (parsed as ProfileInfo['extractedColors']) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  return typeof raw === 'object' ? (raw as ProfileInfo['extractedColors']) : undefined;
+}
+
 /** Removes any sensitive credential fields before storing or exporting client profile state. */
 function stripProfileSecrets<T extends Record<string, any>>(profileObj: T): T {
   if (!profileObj || typeof profileObj !== 'object') return profileObj;
@@ -117,6 +131,8 @@ interface PortfolioContextType {
   importData: (jsonStr: string, passphrase?: string) => Promise<boolean>;
   resetToDefault: () => void;
   refreshPortfolio: () => Promise<boolean>;
+  syncError: string | null;
+  clearSyncError: () => void;
 }
 
 const PortfolioContext = createContext<PortfolioContextType | undefined>(undefined);
@@ -248,6 +264,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isCVModalOpen, setIsCVModalOpen] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const clearSyncError = useCallback(() => setSyncError(null), []);
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return (
       sessionStorage.getItem('portfolio_admin_auth') === 'true' ||
@@ -323,11 +341,12 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (data.profile) {
         setProfile(prev => {
           const cleanIncoming = stripProfileSecrets(data.profile);
+          const incomingColors = normalizeExtractedColors(cleanIncoming.extractedColors);
           const merged = stripProfileSecrets({
             ...prev,
             ...cleanIncoming,
             ...(sessionCheck.username ? { adminUsername: sessionCheck.username } : {}),
-            extractedColors: cleanIncoming.extractedColors ?? prev.extractedColors,
+            extractedColors: incomingColors ?? prev.extractedColors,
             fontPreset: cleanIncoming.fontPreset ?? prev.fontPreset,
             iconPack: cleanIncoming.iconPack ?? prev.iconPack,
             availabilityIcon: cleanIncoming.availabilityIcon ?? prev.availabilityIcon ?? 'auto',
@@ -504,9 +523,17 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       broadcastChange('UPDATE_PROFILE', nextProfile);
       syncProfileApi(nextProfile)
         .then(ok => {
-          if (!ok) console.error('Supabase profile sync failed');
+          if (!ok) {
+            console.error('Supabase profile sync failed');
+            setSyncError('تعذر حفظ التعديلات على السيرفر — التغيير محفوظ محلياً فقط ولن يظهر للزوار.');
+          } else {
+            setSyncError(null);
+          }
         })
-        .catch(e => console.error('Supabase profile sync error:', e));
+        .catch(e => {
+          console.error('Supabase profile sync error:', e);
+          setSyncError('فشل الاتصال بالسيرفر أثناء حفظ التعديلات — التغيير محفوظ محلياً فقط.');
+        });
       return nextProfile;
     });
   };
@@ -755,6 +782,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         importData,
         resetToDefault,
         refreshPortfolio,
+        syncError,
+        clearSyncError,
       }}
     >
       {children}
