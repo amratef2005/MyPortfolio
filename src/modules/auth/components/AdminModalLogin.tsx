@@ -100,7 +100,7 @@ export const AdminModalLogin: React.FC = () => {
             type="text"
             name="username"
             autoComplete="username"
-            value={profile.adminUsername || 'amratefkandel'}
+            value={profile.adminUsername || 'amr_imam'}
             readOnly
             tabIndex={-1}
             aria-hidden="true"
