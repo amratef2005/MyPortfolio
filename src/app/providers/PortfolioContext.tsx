@@ -113,7 +113,7 @@ interface PortfolioContextType {
     newPassword?: string;
     newPin?: string;
   }) => Promise<AuthActionResult>;
-  updateProfile: (profile: Partial<ProfileInfo>) => void;
+  updateProfile: (profile: Partial<ProfileInfo>) => Promise<{ ok: boolean; error?: string }>;
   addExperience: (exp: Experience) => void;
   updateExperience: (id: string, exp: Partial<Experience>) => void;
   deleteExperience: (id: string) => void;
@@ -386,7 +386,11 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Sync to localStorage (without credentials) & apply dynamic theme variables, fonts & icon pack globally
   useEffect(() => {
-    localStorage.setItem('portfolio_profile', JSON.stringify(stripProfileSecrets(profile)));
+    try {
+      localStorage.setItem('portfolio_profile', JSON.stringify(stripProfileSecrets(profile)));
+    } catch (err) {
+      console.warn('localStorage quota warning while syncing profile:', err);
+    }
     applyThemeColors(profile.extractedColors);
     applyFontPreset(profile.fontPreset);
     applyIconPack(profile.iconPack);
@@ -508,9 +512,11 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return result;
   }, []);
 
-  const updateProfile = (updated: Partial<ProfileInfo>) => {
+  const updateProfile = async (updated: Partial<ProfileInfo>): Promise<{ ok: boolean; error?: string }> => {
+    let nextProfileSnapshot: ProfileInfo | null = null;
     setProfile(prev => {
       const nextProfile = stripProfileSecrets({ ...prev, ...updated });
+      nextProfileSnapshot = nextProfile;
       try {
         localStorage.setItem('portfolio_profile', JSON.stringify(nextProfile));
       } catch (err) {
@@ -521,21 +527,19 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       applyIconPack(nextProfile.iconPack);
       persistThemeCache(nextProfile.extractedColors, nextProfile.fontPreset, nextProfile.iconPack);
       broadcastChange('UPDATE_PROFILE', nextProfile);
-      syncProfileApi(nextProfile)
-        .then(ok => {
-          if (!ok) {
-            console.error('Supabase profile sync failed');
-            setSyncError('تعذر حفظ التعديلات على السيرفر — التغيير محفوظ محلياً فقط ولن يظهر للزوار.');
-          } else {
-            setSyncError(null);
-          }
-        })
-        .catch(e => {
-          console.error('Supabase profile sync error:', e);
-          setSyncError('فشل الاتصال بالسيرفر أثناء حفظ التعديلات — التغيير محفوظ محلياً فقط.');
-        });
       return nextProfile;
     });
+
+    // Only send the changed fields (smaller payload, prevents overwriting unrelated concurrent edits)
+    const payloadToSync = stripProfileSecrets(updated && Object.keys(updated).length > 0 ? updated : (nextProfileSnapshot || {}));
+    const result = await syncProfileApi(payloadToSync);
+    if (!result.ok) {
+      console.error('Supabase profile sync failed:', result.error);
+      setSyncError(result.error || 'تعذر حفظ التعديلات على السيرفر — التغيير محفوظ محلياً فقط ولن يظهر للزوار.');
+    } else {
+      setSyncError(null);
+    }
+    return { ok: result.ok, error: result.error };
   };
 
   const addExperience = (exp: Experience) => {
@@ -631,8 +635,17 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     broadcastChange('UPDATE_SKILLS', newSkills);
   };
 
+  const lastSubmittedRef = React.useRef<{ signature: string; at: number } | null>(null);
+
   const addMessage = async (msg: Omit<ContactMessage, 'id' | 'createdAt' | 'read'> & { website?: string }) => {
     const { website, ...cleanMsg } = msg;
+    const signature = `${cleanMsg.email.trim().toLowerCase()}|${cleanMsg.subject.trim()}|${cleanMsg.message.trim()}`;
+    const now = Date.now();
+    if (lastSubmittedRef.current && lastSubmittedRef.current.signature === signature && now - lastSubmittedRef.current.at < 120_000) {
+      return;
+    }
+    lastSubmittedRef.current = { signature, at: now };
+
     const newMessage: ContactMessage = {
       ...cleanMsg,
       id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,

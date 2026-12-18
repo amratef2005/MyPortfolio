@@ -40,12 +40,18 @@ export const BrandIdentityModal: React.FC<BrandIdentityModalProps> = ({
 
   const handleBrandAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setUploadingBrandAvatar(true);
     try {
-      const compressedDataUrl = await compressImageFile(file, 320, 0.88);
+      const compressedDataUrl = await compressImageFile(file, 256, 0.85, 180_000);
       if (compressedDataUrl) {
         setBrandForm((prev) => ({ ...prev, topAvatarUrl: compressedDataUrl }));
+        const saveRes = await updateProfile({ topAvatarUrl: compressedDataUrl });
+        if (saveRes.ok) {
+          setBrandSuccess(true);
+          setTimeout(() => setBrandSuccess(false), 2500);
+        }
       }
     } catch (err) {
       console.error('Image compression error:', err);

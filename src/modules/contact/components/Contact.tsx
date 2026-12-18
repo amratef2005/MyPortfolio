@@ -414,7 +414,7 @@ export const Contact: React.FC = () => {
                   {/* Submit Button ("Let's Chat") */}
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || submitted}
                     className="btn-sheen w-full flex items-center justify-center gap-2 h-14 rounded-2xl bg-gradient-to-r from-theme-primary to-theme-secondary hover:brightness-110 text-white font-bold text-base shadow-[0_0_30px_rgba(var(--theme-primary-rgb),0.4)] hover:shadow-[0_0_40px_rgba(var(--theme-primary-rgb),0.6)] transition-all active:scale-98 disabled:opacity-50"
                   >
                     <Send className="w-4 h-4" />

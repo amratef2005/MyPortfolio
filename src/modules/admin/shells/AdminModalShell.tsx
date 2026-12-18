@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Bell, Check, Globe, Home, RefreshCw, Save, Search, X } from 'lucide-react';
 import type { Certificate, ProfileInfo, Project, SkillCategory } from '@shared/types';
 import { ConfirmActionModal, ConfirmActionState } from '@shared/ui/ConfirmActionModal';
+import { compressImageFile } from '@shared/utils/imageCompressor';
 import { usePortfolio } from '@/app/providers/PortfolioContext';
 import { AdminModalLogin } from '@modules/auth';
 import { ThemePickerPanel } from '@modules/theme/components/ThemePickerPanel';
@@ -95,35 +96,20 @@ export const AdminModalShell: React.FC = () => {
     setTimeout(() => setRefreshFeedback(null), 2200);
   };
 
-  const handleImageUpload = (
+  const handleImageUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
     field: 'heroAvatarUrl' | 'aboutAvatarUrl'
   ) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string;
-      if (base64) {
-        const updated = { ...profileForm, [field]: base64 };
-        setProfileForm(updated);
-        requestConfirm({
-          variant: 'edit',
-          title: lang === 'ar' ? 'تأكيد تحديث الصورة' : 'Confirm Image Upload',
-          description:
-            lang === 'ar'
-              ? 'هل تريد حفظ وتطبيق الصورة المرفوعة الجديدة على البورتفوليو؟'
-              : 'Save and apply the uploaded image to your portfolio?',
-          confirmLabel: lang === 'ar' ? 'تأكيد الحفظ' : 'Save Image',
-          cancelLabel: lang === 'ar' ? 'إلغاء' : 'Cancel',
-          onConfirm: () => {
-            updateProfile(updated);
-            showSaveNotification();
-          },
-        });
-      }
-    };
-    reader.readAsDataURL(file);
+    const compressed = await compressImageFile(file, 720, 0.85, 450_000);
+    if (!compressed) return;
+    setProfileForm((prev) => ({ ...prev, [field]: compressed }));
+    const res = await updateProfile({ [field]: compressed });
+    if (res.ok) {
+      showSaveNotification();
+    }
   };
 
   const handleSaveProfile = () => {

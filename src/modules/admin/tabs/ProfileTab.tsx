@@ -1,5 +1,5 @@
-import React from 'react';
-import { Image as ImageIcon, Save, Upload } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertCircle, CheckCircle2, Image as ImageIcon, Loader2, Save, Upload } from 'lucide-react';
 import type { ProfileInfo } from '@shared/types';
 import { compressImageFile } from '@shared/utils/imageCompressor';
 import { usePortfolio } from '@/app/providers/PortfolioContext';
@@ -18,30 +18,50 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 }) => {
   const { updateProfile } = usePortfolio();
 
-  const handleHeroFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  type UploadStatus = { state: 'idle' | 'uploading' | 'saved' | 'error'; message?: string };
+  const [heroUploadStatus, setHeroUploadStatus] = useState<UploadStatus>({ state: 'idle' });
+  const [topUploadStatus, setTopUploadStatus] = useState<UploadStatus>({ state: 'idle' });
+
+  const uploadAndSyncAvatar = async (
+    file: File,
+    field: 'heroAvatarUrl' | 'topAvatarUrl',
+    maxDim: number,
+    maxBase64: number,
+    setStatus: React.Dispatch<React.SetStateAction<UploadStatus>>
+  ) => {
+    setStatus({ state: 'uploading', message: 'جاري ضغط ورفع الصورة وحفظها على السيرفر...' });
     try {
-      const compressedDataUrl = await compressImageFile(file, 800, 0.88);
-      if (compressedDataUrl) {
-        setProfileForm((prev) => ({ ...prev, heroAvatarUrl: compressedDataUrl }));
+      const compressedDataUrl = await compressImageFile(file, maxDim, 0.85, maxBase64);
+      if (!compressedDataUrl) {
+        setStatus({ state: 'error', message: 'تعذر قراءة ملف الصورة. تأكد من أن الملف صورة صالحة.' });
+        return;
+      }
+      setProfileForm((prev) => ({ ...prev, [field]: compressedDataUrl }));
+      const saveResult = await updateProfile({ [field]: compressedDataUrl });
+      if (saveResult.ok) {
+        setStatus({ state: 'saved', message: 'تم رفع وحفظ الصورة بنجاح ومزامنتها مع الموقع!' });
+        setTimeout(() => setStatus({ state: 'idle' }), 4000);
+      } else {
+        setStatus({ state: 'error', message: saveResult.error || 'تعذر حفظ الصورة على السيرفر.' });
       }
     } catch (err) {
-      console.error('Hero image compression error:', err);
+      console.error(`${field} upload error:`, err);
+      setStatus({ state: 'error', message: 'حدث خطأ أثناء معالجة أو رفع الصورة.' });
     }
+  };
+
+  const handleHeroFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await uploadAndSyncAvatar(file, 'heroAvatarUrl', 720, 450_000, setHeroUploadStatus);
   };
 
   const handleTopFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    try {
-      const compressedDataUrl = await compressImageFile(file, 320, 0.88);
-      if (compressedDataUrl) {
-        setProfileForm((prev) => ({ ...prev, topAvatarUrl: compressedDataUrl }));
-      }
-    } catch (err) {
-      console.error('Top image compression error:', err);
-    }
+    await uploadAndSyncAvatar(file, 'topAvatarUrl', 256, 180_000, setTopUploadStatus);
   };
 
   return (
@@ -294,13 +314,44 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             </div>
             <div className="md:col-span-4">
               <label className="block text-xs font-mono text-slate-400 mb-1">رفع صورة جديدة من جهازك:</label>
-              <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-theme-primary/10 hover:bg-theme-primary/20 border border-theme-primary/40 text-theme-primary text-xs font-bold cursor-pointer transition-all shadow-sm">
-                <Upload className="w-4 h-4 shrink-0" />
-                <span>رفع صورة من الجهاز</span>
-                <input type="file" accept="image/*" onChange={handleHeroFileUpload} className="hidden" />
+              <label
+                className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-theme-primary/10 hover:bg-theme-primary/20 border border-theme-primary/40 text-theme-primary text-xs font-bold cursor-pointer transition-all shadow-sm ${
+                  heroUploadStatus.state === 'uploading' ? 'opacity-60 pointer-events-none' : ''
+                }`}
+              >
+                {heroUploadStatus.state === 'uploading' ? (
+                  <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4 shrink-0" />
+                )}
+                <span>{heroUploadStatus.state === 'uploading' ? 'جاري الرفع والحفظ...' : 'رفع صورة من الجهاز'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={heroUploadStatus.state === 'uploading'}
+                  onChange={handleHeroFileUpload}
+                  className="hidden"
+                />
               </label>
             </div>
           </div>
+
+          {heroUploadStatus.state !== 'idle' && (
+            <div
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border ${
+                heroUploadStatus.state === 'saved'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : heroUploadStatus.state === 'error'
+                    ? 'bg-red-500/10 border-red-500/30 text-red-300'
+                    : 'bg-theme-primary/10 border-theme-primary/30 text-theme-primary'
+              }`}
+            >
+              {heroUploadStatus.state === 'saved' && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+              {heroUploadStatus.state === 'error' && <AlertCircle className="w-4 h-4 shrink-0" />}
+              {heroUploadStatus.state === 'uploading' && <Loader2 className="w-4 h-4 shrink-0 animate-spin" />}
+              <span>{heroUploadStatus.message}</span>
+            </div>
+          )}
         </div>
 
         <div className="p-4 quantix-card space-y-3">
@@ -340,13 +391,44 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               />
             </div>
             <div className="md:col-span-4">
-              <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-[#0B0C10] hover:bg-[#14151B] border border-white/[0.08] text-slate-200 text-xs font-bold cursor-pointer transition-all">
-                <Upload className="w-4 h-4 shrink-0 text-theme-primary" />
-                <span>رفع صورة للنافبار</span>
-                <input type="file" accept="image/*" onChange={handleTopFileUpload} className="hidden" />
+              <label
+                className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-[#0B0C10] hover:bg-[#14151B] border border-white/[0.08] text-slate-200 text-xs font-bold cursor-pointer transition-all ${
+                  topUploadStatus.state === 'uploading' ? 'opacity-60 pointer-events-none' : ''
+                }`}
+              >
+                {topUploadStatus.state === 'uploading' ? (
+                  <Loader2 className="w-4 h-4 shrink-0 text-theme-primary animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4 shrink-0 text-theme-primary" />
+                )}
+                <span>{topUploadStatus.state === 'uploading' ? 'جاري الرفع والحفظ...' : 'رفع صورة للنافبار'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={topUploadStatus.state === 'uploading'}
+                  onChange={handleTopFileUpload}
+                  className="hidden"
+                />
               </label>
             </div>
           </div>
+
+          {topUploadStatus.state !== 'idle' && (
+            <div
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border ${
+                topUploadStatus.state === 'saved'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : topUploadStatus.state === 'error'
+                    ? 'bg-red-500/10 border-red-500/30 text-red-300'
+                    : 'bg-theme-primary/10 border-theme-primary/30 text-theme-primary'
+              }`}
+            >
+              {topUploadStatus.state === 'saved' && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+              {topUploadStatus.state === 'error' && <AlertCircle className="w-4 h-4 shrink-0" />}
+              {topUploadStatus.state === 'uploading' && <Loader2 className="w-4 h-4 shrink-0 animate-spin" />}
+              <span>{topUploadStatus.message}</span>
+            </div>
+          )}
         </div>
       </div>
 

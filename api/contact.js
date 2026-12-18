@@ -9,6 +9,29 @@ import {
 } from './_security.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const DEDUPE_WINDOW_MS = 2 * 60 * 1000; // 2 minutes
+const recentMessageFingerprints = new Map();
+
+function buildMessageFingerprint(email, subject, message) {
+  return crypto
+    .createHash('sha256')
+    .update(`${email.toLowerCase()}|${subject}|${message}`, 'utf8')
+    .digest('hex');
+}
+
+function getRecentDuplicateId(fingerprint) {
+  const now = Date.now();
+  if (recentMessageFingerprints.size > 500) {
+    for (const [k, entry] of recentMessageFingerprints.entries()) {
+      if (entry.expiresAt <= now) recentMessageFingerprints.delete(k);
+    }
+  }
+  const existing = recentMessageFingerprints.get(fingerprint);
+  if (existing && existing.expiresAt > now) {
+    return existing.id;
+  }
+  return null;
+}
 
 export default async function handler(req, res) {
   applyApiSecurityHeaders(req, res, 'POST, OPTIONS');
@@ -56,6 +79,12 @@ export default async function handler(req, res) {
       return res.status(400).json({ success: false, error: 'Message must be between 3 and 4000 characters.' });
     }
 
+    const fingerprint = buildMessageFingerprint(email, subject, message);
+    const duplicateId = getRecentDuplicateId(fingerprint);
+    if (duplicateId) {
+      return res.status(200).json({ success: true, id: duplicateId, deduplicated: true });
+    }
+
     const pool = getPool();
     const id =
       typeof data.id === 'string' && /^msg_[a-zA-Z0-9_-]{4,70}$/.test(data.id.trim())
@@ -72,6 +101,8 @@ export default async function handler(req, res) {
         encryptText(message),
       ]
     );
+
+    recentMessageFingerprints.set(fingerprint, { id, expiresAt: Date.now() + DEDUPE_WINDOW_MS });
 
     return res.status(200).json({ success: true, id });
   } catch (err) {

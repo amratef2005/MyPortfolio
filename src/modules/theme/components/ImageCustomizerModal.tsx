@@ -3,6 +3,7 @@ import { usePortfolio } from '@/app/providers/PortfolioContext';
 import { X, Upload, Sliders, Check, RotateCcw, Image as ImageIcon } from 'lucide-react';
 import { SignatureGlowAvatar } from '@modules/portfolio/components/SignatureGlowAvatar';
 import { ConfirmActionModal, ConfirmActionState } from '@shared/ui/ConfirmActionModal';
+import { compressImageFile } from '@shared/utils/imageCompressor';
 
 interface ImageCustomizerModalProps {
   isOpen: boolean;
@@ -43,19 +44,21 @@ export const ImageCustomizerModal: React.FC<ImageCustomizerModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'home' | 'about') => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, target: 'home' | 'about') => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const base64 = event.target?.result as string;
-        if (base64) {
-          if (target === 'home') setHeroImage(base64);
-          else setAboutImage(base64);
-        }
-      };
-      reader.readAsDataURL(file);
+    e.target.value = '';
+    if (!file) return;
+    const compressed = await compressImageFile(file, 720, 0.85, 450_000);
+    if (!compressed) return;
+    if (target === 'home') {
+      setHeroImage(compressed);
+      await updateProfile({ heroAvatarUrl: compressed });
+    } else {
+      setAboutImage(compressed);
+      await updateProfile({ aboutAvatarUrl: compressed });
     }
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2500);
   };
 
   const handleSave = () => {

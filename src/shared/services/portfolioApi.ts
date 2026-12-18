@@ -101,15 +101,35 @@ export async function updateCredentialsApi(payload: {
   }
 }
 
-export async function syncProfileApi(profile: Partial<ProfileInfo>): Promise<boolean> {
-  const { adminUsername: _u, ...safeProfile } = profile;
-  const res = await fetch('/api/profile', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(safeProfile),
-  });
-  return res.ok;
+export interface SyncApiResult {
+  ok: boolean;
+  status?: number;
+  error?: string;
+}
+
+export async function syncProfileApi(profile: Partial<ProfileInfo>): Promise<SyncApiResult> {
+  try {
+    const { adminUsername: _u, ...safeProfile } = profile;
+    const res = await fetch('/api/profile', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(safeProfile),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      const defaultMsg =
+        res.status === 413
+          ? 'حجم الصورة أكبر من الحد المسموح به على الخادم.'
+          : res.status === 401
+            ? 'انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول مرة أخرى.'
+            : 'تعذر حفظ التعديلات على السيرفر.';
+      return { ok: false, status: res.status, error: data?.error || defaultMsg };
+    }
+    return { ok: true, status: res.status };
+  } catch {
+    return { ok: false, error: 'فشل الاتصال بالسيرفر أثناء حفظ التعديلات.' };
+  }
 }
 
 export async function syncProjectApi(project: Project): Promise<boolean> {
