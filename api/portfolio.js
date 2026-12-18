@@ -35,7 +35,7 @@ export default async function handler(req, res) {
         SELECT
           name, name_ar, short_name, short_name_ar, title, title_ar,
           bio, bio_ar, email, phone, location, location_ar,
-          github, linkedin, whatsapp, resume_url, top_avatar_url, hero_avatar_url,
+          github, linkedin, whatsapp, resume_url, top_avatar_url, hero_avatar_url, about_avatar_url,
           years_of_experience, completed_projects,
           availability_status, availability_note_ar, availability_note_en, availability_icon, show_availability_badge,
           whatsapp_status, whatsapp_note_ar, whatsapp_note_en, show_whatsapp_status,
@@ -56,7 +56,7 @@ export default async function handler(req, res) {
         SELECT
           name, name_ar, short_name, short_name_ar, title, title_ar,
           bio, bio_ar, email, phone, location, location_ar,
-          github, linkedin, whatsapp, resume_url, top_avatar_url, hero_avatar_url,
+          github, linkedin, whatsapp, resume_url, top_avatar_url, hero_avatar_url, about_avatar_url,
           years_of_experience, completed_projects,
           availability_status, availability_note_ar, availability_note_en, availability_icon, show_availability_badge,
           whatsapp_status, whatsapp_note_ar, whatsapp_note_en, show_whatsapp_status,
@@ -101,6 +101,7 @@ export default async function handler(req, res) {
       whatsappNoteEn: pRow.whatsapp_note_en,
       showWhatsAppStatus: pRow.show_whatsapp_status !== false,
       heroAvatarUrl: pRow.hero_avatar_url || '/drama_hero.png',
+      aboutAvatarUrl: pRow.about_avatar_url || '/about_avatar.png',
       autoExtractColors: pRow.auto_extract_colors !== false,
       extractedColors: parseJsonColumn(pRow.extracted_colors),
       fontPreset: pRow.font_preset || null,

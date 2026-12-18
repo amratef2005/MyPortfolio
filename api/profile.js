@@ -66,6 +66,7 @@ export default async function handler(req, res) {
         font_preset = COALESCE($31, font_preset),
         icon_pack = COALESCE($32, icon_pack),
         availability_icon = COALESCE($33, availability_icon),
+        about_avatar_url = COALESCE($34, about_avatar_url),
         updated_at = NOW()
       WHERE id = 'main_profile'
     `, [
@@ -102,6 +103,7 @@ export default async function handler(req, res) {
       data.fontPreset ?? null,
       data.iconPack ?? null,
       data.availabilityIcon ?? null,
+      data.aboutAvatarUrl ?? null,
     ]);
 
     return res.status(200).json({ success: true });

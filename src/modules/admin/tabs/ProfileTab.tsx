@@ -20,11 +20,12 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
   type UploadStatus = { state: 'idle' | 'uploading' | 'saved' | 'error'; message?: string };
   const [heroUploadStatus, setHeroUploadStatus] = useState<UploadStatus>({ state: 'idle' });
+  const [aboutUploadStatus, setAboutUploadStatus] = useState<UploadStatus>({ state: 'idle' });
   const [topUploadStatus, setTopUploadStatus] = useState<UploadStatus>({ state: 'idle' });
 
   const uploadAndSyncAvatar = async (
     file: File,
-    field: 'heroAvatarUrl' | 'topAvatarUrl',
+    field: 'heroAvatarUrl' | 'aboutAvatarUrl' | 'topAvatarUrl',
     maxDim: number,
     maxBase64: number,
     setStatus: React.Dispatch<React.SetStateAction<UploadStatus>>
@@ -55,6 +56,13 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
     e.target.value = '';
     if (!file) return;
     await uploadAndSyncAvatar(file, 'heroAvatarUrl', 720, 450_000, setHeroUploadStatus);
+  };
+
+  const handleAboutFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await uploadAndSyncAvatar(file, 'aboutAvatarUrl', 720, 450_000, setAboutUploadStatus);
   };
 
   const handleTopFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -350,6 +358,114 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               {heroUploadStatus.state === 'error' && <AlertCircle className="w-4 h-4 shrink-0" />}
               {heroUploadStatus.state === 'uploading' && <Loader2 className="w-4 h-4 shrink-0 animate-spin" />}
               <span>{heroUploadStatus.message}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="p-4 quantix-card space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <label className="block text-sm font-bold text-white mb-0.5">
+                صورة قسم نبذة عني (About Avatar):
+              </label>
+              <p className="text-xs text-slate-400">
+                الصورة الجانبية الظاهرة في قسم «نبذة عني» (About Me) أسفل الصفحة الرئيسية.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-[#0B0C10] border-2 border-theme-secondary/50 p-1 flex items-center justify-center shadow-[0_0_15px_rgba(var(--theme-secondary-rgb),0.25)]">
+                <img
+                  src={profileForm.aboutAvatarUrl || '/about_avatar.png'}
+                  alt="About Preview"
+                  className="w-full h-full object-contain filter drop-shadow"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = '/about_avatar.png';
+                  }}
+                />
+              </div>
+              <span className="text-[11px] font-mono text-slate-400">معاينة About</span>
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-xs font-mono text-slate-400 mb-2">اختر من الصور الجاهزة لقسم About:</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {[
+                { label: 'الصورة الجانبية المفرغة', url: '/about_avatar.png', tag: 'الافتراضية' },
+                { label: 'الصورة المفرغة الجديدة', url: '/drama_hero.png', tag: 'الهيرو' },
+                { label: 'الصورة الكلاسيكية المفرغة', url: '/my_transparent.png', tag: 'السابقة' },
+                { label: 'الصورة المربعة الرسمية', url: '/my.jpg', tag: 'الرسمية' },
+              ].map((item) => (
+                <button
+                  key={item.url}
+                  type="button"
+                  onClick={() => setProfileForm((prev) => ({ ...prev, aboutAvatarUrl: item.url }))}
+                  className={`p-2.5 rounded-xl text-start border transition-all flex flex-col justify-between text-xs ${
+                    (profileForm.aboutAvatarUrl || '/about_avatar.png') === item.url
+                      ? 'bg-theme-primary/15 border-theme-primary text-theme-primary shadow-[0_0_12px_rgba(var(--theme-primary-rgb),0.25)]'
+                      : 'bg-[#0B0C10] border-white/[0.08] text-slate-300 hover:border-white/[0.08]'
+                  }`}
+                >
+                  <span className="font-bold truncate">{item.label}</span>
+                  <div className="flex items-center justify-between mt-1 text-[10px] font-mono text-slate-400">
+                    <span className="text-theme-primary">{item.tag}</span>
+                    <span className="truncate max-w-[100px]">{item.url}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <div className="md:col-span-8 space-y-1">
+              <label className="block text-xs font-mono text-slate-400">أو اكتب مسار / رابط الصورة:</label>
+              <input
+                type="text"
+                value={profileForm.aboutAvatarUrl || '/about_avatar.png'}
+                onChange={(e) => setProfileForm({ ...profileForm, aboutAvatarUrl: e.target.value })}
+                placeholder="/about_avatar.png أو رابط خارجي https://..."
+                className="w-full px-3 py-2 rounded-xl bg-[#0B0C10] border border-white/[0.08] text-theme-primary text-xs font-mono"
+              />
+            </div>
+            <div className="md:col-span-4">
+              <label className="block text-xs font-mono text-slate-400 mb-1">رفع صورة جديدة لقسم About:</label>
+              <label
+                className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-theme-primary/10 hover:bg-theme-primary/20 border border-theme-primary/40 text-theme-primary text-xs font-bold cursor-pointer transition-all shadow-sm ${
+                  aboutUploadStatus.state === 'uploading' ? 'opacity-60 pointer-events-none' : ''
+                }`}
+              >
+                {aboutUploadStatus.state === 'uploading' ? (
+                  <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4 shrink-0" />
+                )}
+                <span>{aboutUploadStatus.state === 'uploading' ? 'جاري الرفع والحفظ...' : 'رفع صورة لقسم About'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={aboutUploadStatus.state === 'uploading'}
+                  onChange={handleAboutFileUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+
+          {aboutUploadStatus.state !== 'idle' && (
+            <div
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border ${
+                aboutUploadStatus.state === 'saved'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : aboutUploadStatus.state === 'error'
+                    ? 'bg-red-500/10 border-red-500/30 text-red-300'
+                    : 'bg-theme-primary/10 border-theme-primary/30 text-theme-primary'
+              }`}
+            >
+              {aboutUploadStatus.state === 'saved' && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+              {aboutUploadStatus.state === 'error' && <AlertCircle className="w-4 h-4 shrink-0" />}
+              {aboutUploadStatus.state === 'uploading' && <Loader2 className="w-4 h-4 shrink-0 animate-spin" />}
+              <span>{aboutUploadStatus.message}</span>
             </div>
           )}
         </div>
