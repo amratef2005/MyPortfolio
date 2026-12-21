@@ -201,6 +201,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         </div>
 
         <AvatarUploadCard
+          storageKey="portfolio_last_upload_hero"
           title="صورة الهيرو التفاعلية 3D (Hero Main Avatar):"
           description="الصورة الكبيرة في مقدمة الموقع التي تتفاعل بحركة ثلاثية الأبعاد مع الماوس وتُفرز هالات ضوئية متناغمة."
           previewLabel="معاينة الهيرو"
@@ -210,6 +211,16 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           maxBase64Length={450_000}
           previewShape="contain"
           accent="primary"
+          showRings={profileForm.heroShowRings ?? true}
+          frameStyle={profileForm.heroFrameStyle || 'orbit'}
+          onToggleShowRings={async (nextShow) => {
+            setProfileForm((prev) => ({ ...prev, heroShowRings: nextShow }));
+            return updateProfile({ heroShowRings: nextShow });
+          }}
+          onChangeFrameStyle={async (nextStyle) => {
+            setProfileForm((prev) => ({ ...prev, heroFrameStyle: nextStyle }));
+            return updateProfile({ heroFrameStyle: nextStyle });
+          }}
           presets={[
             { label: 'الصورة المفرغة الجديدة', url: '/drama_hero.png', tag: 'الموصى بها' },
             { label: 'الصورة الكلاسيكية المفرغة', url: '/my_transparent.png', tag: 'السابقة' },
@@ -222,6 +233,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         />
 
         <AvatarUploadCard
+          storageKey="portfolio_last_upload_about"
           title="صورة قسم نبذة عني (About Avatar):"
           description="الصورة الجانبية الظاهرة في قسم «نبذة عني» (About Me) أسفل الصفحة الرئيسية."
           previewLabel="معاينة About"
@@ -231,6 +243,16 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           maxBase64Length={450_000}
           previewShape="contain"
           accent="secondary"
+          showRings={profileForm.aboutShowRings ?? true}
+          frameStyle={profileForm.aboutFrameStyle || 'orbit'}
+          onToggleShowRings={async (nextShow) => {
+            setProfileForm((prev) => ({ ...prev, aboutShowRings: nextShow }));
+            return updateProfile({ aboutShowRings: nextShow });
+          }}
+          onChangeFrameStyle={async (nextStyle) => {
+            setProfileForm((prev) => ({ ...prev, aboutFrameStyle: nextStyle }));
+            return updateProfile({ aboutFrameStyle: nextStyle });
+          }}
           presets={[
             { label: 'الصورة الجانبية المفرغة', url: '/about_avatar.png', tag: 'الافتراضية' },
             { label: 'الصورة المفرغة الجديدة', url: '/drama_hero.png', tag: 'الهيرو' },
@@ -243,6 +265,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         />
 
         <AvatarUploadCard
+          storageKey="portfolio_last_upload_top"
           title="صورة شريط التنقل (Navbar Avatar):"
           description="الصورة الرمزية الصغيرة الظاهرة بجانب اسمك في لوحة الإدارة والنافبار."
           previewLabel="معاينة النافبار"

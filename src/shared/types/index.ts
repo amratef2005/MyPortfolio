@@ -1,3 +1,11 @@
+export type AvatarFrameStyle =
+  | 'orbit'
+  | 'double-ring'
+  | 'rounded-frame'
+  | 'diamond-glow'
+  | 'minimal-glow'
+  | 'none';
+
 export type AvailabilityIconId =
   | 'auto'
   | 'auto-tech'
@@ -112,10 +120,12 @@ export interface ProfileInfo {
   heroImageOffsetY?: number; // -60 to 60 (default 0)
   heroGlowIntensity?: number; // 0.4 to 1.8 (default 1)
   heroShowRings?: boolean; // default true
+  heroFrameStyle?: AvatarFrameStyle; // default 'orbit'
   aboutImageScale?: number; // 0.7 to 1.5 (default 1)
   aboutImageOffsetY?: number; // -60 to 60 (default 0)
   aboutGlowIntensity?: number; // 0.4 to 1.8 (default 1)
   aboutShowRings?: boolean; // default true
+  aboutFrameStyle?: AvatarFrameStyle; // default 'orbit'
   autoExtractColors?: boolean; // Automatically extract theme colors from avatar
   fontPreset?: 'plex-jakarta' | 'cairo-outfit' | 'alexandria-dm' | 'ruqaa-dancing';
   iconPack?: 'minimal-crisp' | 'duotone-glow' | 'apple-bold';

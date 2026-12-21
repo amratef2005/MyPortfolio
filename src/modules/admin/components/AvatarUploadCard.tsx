@@ -1,13 +1,17 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Image as ImageIcon,
   Link2,
   Loader2,
   RotateCcw,
+  Sparkles,
   Upload,
 } from 'lucide-react';
+import type { AvatarFrameStyle } from '@shared/types';
 import { compressImageFile } from '@shared/utils/imageCompressor';
 
 export interface AvatarPreset {
@@ -16,7 +20,17 @@ export interface AvatarPreset {
   tag: string;
 }
 
+const FRAME_STYLE_OPTIONS: Array<{ id: AvatarFrameStyle; label: string; desc: string }> = [
+  { id: 'orbit', label: 'مدار متقطع', desc: 'دائرة + مدار' },
+  { id: 'double-ring', label: 'حلقتان', desc: 'مزدوجة' },
+  { id: 'rounded-frame', label: 'إطار ناعم', desc: 'Squircle' },
+  { id: 'diamond-glow', label: 'ماسي', desc: 'زاوية 45°' },
+  { id: 'minimal-glow', label: 'هالة فقط', desc: 'إضاءة ناعمة' },
+  { id: 'none', label: 'بدون خلفية', desc: 'صورة صافية' },
+];
+
 interface AvatarUploadCardProps {
+  storageKey?: string;
   title: string;
   description: string;
   previewLabel: string;
@@ -27,6 +41,10 @@ interface AvatarUploadCardProps {
   maxBase64Length: number;
   previewShape?: 'contain' | 'cover';
   accent?: 'primary' | 'secondary';
+  showRings?: boolean;
+  frameStyle?: AvatarFrameStyle;
+  onToggleShowRings?: (nextShow: boolean) => Promise<{ ok: boolean; error?: string }>;
+  onChangeFrameStyle?: (nextStyle: AvatarFrameStyle) => Promise<{ ok: boolean; error?: string }>;
   onSaveValue: (nextUrl: string) => Promise<{ ok: boolean; error?: string }>;
   onLocalChange: (nextUrl: string) => void;
   onSyncComplete?: () => void;
@@ -54,6 +72,7 @@ type StatusState =
   | { state: 'error'; message: string; retryValue?: string };
 
 export const AvatarUploadCard: React.FC<AvatarUploadCardProps> = ({
+  storageKey,
   title,
   description,
   previewLabel,
@@ -64,6 +83,10 @@ export const AvatarUploadCard: React.FC<AvatarUploadCardProps> = ({
   maxBase64Length,
   previewShape = 'contain',
   accent = 'primary',
+  showRings,
+  frameStyle,
+  onToggleShowRings,
+  onChangeFrameStyle,
   onSaveValue,
   onLocalChange,
   onSyncComplete,
@@ -74,14 +97,51 @@ export const AvatarUploadCard: React.FC<AvatarUploadCardProps> = ({
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [sizeStats, setSizeStats] = useState<string | null>(null);
   const [status, setStatus] = useState<StatusState>({ state: 'idle' });
+  const [savingFrame, setSavingFrame] = useState(false);
+
+  // Remember the last uploaded image so it stays as a selectable button inside the grid
+  const [rememberedUpload, setRememberedUpload] = useState<string>(() => {
+    if (value && value.startsWith('data:image/')) return value;
+    if (!storageKey) return '';
+    try {
+      const saved = localStorage.getItem(storageKey);
+      return saved && saved.startsWith('data:image/') ? saved : '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    if (value && value.startsWith('data:image/')) {
+      setRememberedUpload(value);
+      if (storageKey) {
+        try {
+          localStorage.setItem(storageKey, value);
+        } catch {
+          // ignore quota error
+        }
+      }
+    }
+  }, [value, storageKey]);
 
   const resolvedValue = value || defaultUrl;
   const isDataUrl = resolvedValue.startsWith('data:image/');
   const dataUrlMeta = isDataUrl ? describeDataUrl(resolvedValue) : null;
+  const rememberedMeta = rememberedUpload ? describeDataUrl(rememberedUpload) : null;
   const isUploading = status.state === 'uploading';
 
   const persistValue = async (nextUrl: string, successMessage: string) => {
     onLocalChange(nextUrl);
+    if (nextUrl.startsWith('data:image/')) {
+      setRememberedUpload(nextUrl);
+      if (storageKey) {
+        try {
+          localStorage.setItem(storageKey, nextUrl);
+        } catch {
+          // ignore quota error
+        }
+      }
+    }
     setStatus({ state: 'uploading', message: 'جاري الحفظ والمزامنة مع السيرفر...' });
     try {
       const res = await onSaveValue(nextUrl);
@@ -181,10 +241,54 @@ export const AvatarUploadCard: React.FC<AvatarUploadCardProps> = ({
     await persistValue(defaultUrl, 'تمت استعادة الصورة الافتراضية وحفظها على السيرفر!');
   };
 
+  const handleToggleRings = async () => {
+    if (!onToggleShowRings || savingFrame) return;
+    setSavingFrame(true);
+    try {
+      const next = !(showRings ?? true);
+      const res = await onToggleShowRings(next);
+      if (res.ok) {
+        setStatus({
+          state: 'saved',
+          message: next ? 'تم إظهار الإطار الخلفي وحفظه في قاعدة البيانات!' : 'تم إخفاء الإطار الخلفي وحفظه في قاعدة البيانات!',
+        });
+        window.setTimeout(() => setStatus((prev) => (prev.state === 'saved' ? { state: 'idle' } : prev)), 3000);
+      } else {
+        setStatus({ state: 'error', message: res.error || 'تعذر حفظ إعداد الإطار.' });
+      }
+    } finally {
+      setSavingFrame(false);
+    }
+  };
+
+  const handleSelectFrame = async (nextStyle: AvatarFrameStyle) => {
+    if (!onChangeFrameStyle || savingFrame) return;
+    setSavingFrame(true);
+    try {
+      const res = await onChangeFrameStyle(nextStyle);
+      if (res.ok) {
+        const label = FRAME_STYLE_OPTIONS.find((o) => o.id === nextStyle)?.label || nextStyle;
+        setStatus({
+          state: 'saved',
+          message: `تم تطبيق شكل الخلفية (${label}) وحفظه في قاعدة البيانات!`,
+        });
+        window.setTimeout(() => setStatus((prev) => (prev.state === 'saved' ? { state: 'idle' } : prev)), 3000);
+      } else {
+        setStatus({ state: 'error', message: res.error || 'تعذر حفظ شكل الخلفية.' });
+      }
+    } finally {
+      setSavingFrame(false);
+    }
+  };
+
   const borderAccentClass =
     accent === 'secondary'
       ? 'border-theme-secondary/50 shadow-[0_0_15px_rgba(var(--theme-secondary-rgb),0.25)]'
       : 'border-theme-primary/50 shadow-[0_0_15px_rgba(var(--theme-primary-rgb),0.25)]';
+
+  const hasFrameControls = Boolean(onToggleShowRings || onChangeFrameStyle);
+  const ringsVisible = showRings ?? true;
+  const activeStyle: AvatarFrameStyle = frameStyle || 'orbit';
 
   return (
     <div
@@ -296,13 +400,17 @@ export const AvatarUploadCard: React.FC<AvatarUploadCardProps> = ({
         </div>
       </div>
 
-      {/* Uploaded Badge (Hides huge raw base64 string & reflects latest DB image) */}
+      {/* Uploaded Badge */}
       {isDataUrl && dataUrlMeta && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-xs">
           <div className="flex items-center gap-2 text-emerald-300 font-medium">
             <ImageIcon className="w-3.5 h-3.5 shrink-0" />
             <span>
-              آخر صورة مرفوعة ومحفوظة في قاعدة البيانات (<span dir="ltr" className="font-mono">{dataUrlMeta.sizeLabel} {dataUrlMeta.formatLabel}</span>)
+              آخر صورة مرفوعة ومحفوظة في قاعدة البيانات (
+              <span dir="ltr" className="font-mono">
+                {dataUrlMeta.sizeLabel} {dataUrlMeta.formatLabel}
+              </span>
+              )
             </span>
           </div>
           {sizeStats && (
@@ -335,11 +443,39 @@ export const AvatarUploadCard: React.FC<AvatarUploadCardProps> = ({
         </div>
       )}
 
-      {/* Presets (Instant Save on Click) */}
-      {presets.length > 0 && (
+      {/* Presets Grid + Dedicated Saved Upload Button */}
+      {(presets.length > 0 || rememberedUpload) && (
         <div>
-          <span className="block text-xs font-mono text-slate-400 mb-2">صور جاهزة (حفظ فوري عند الاختيار):</span>
+          <span className="block text-xs font-mono text-slate-400 mb-2">
+            صور جاهزة (حفظ فوري عند الاختيار):
+          </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            {rememberedUpload && rememberedMeta && (
+              <button
+                type="button"
+                disabled={isUploading}
+                onClick={() => persistValue(rememberedUpload, 'تم تفعيل آخر صورة مرفوعة وحفظها في قاعدة البيانات!')}
+                className={`p-2.5 rounded-xl text-start border transition-all flex items-center gap-2.5 text-xs disabled:opacity-50 ${
+                  resolvedValue === rememberedUpload
+                    ? 'bg-emerald-500/15 border-emerald-400 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.25)]'
+                    : 'bg-[#0B0C10] border-emerald-500/30 text-emerald-200 hover:border-emerald-400'
+                }`}
+              >
+                <img
+                  src={rememberedUpload}
+                  alt="Uploaded"
+                  className="w-9 h-9 rounded-lg object-cover bg-black/50 shrink-0 border border-emerald-500/30"
+                />
+                <div className="min-w-0 flex-1">
+                  <span className="font-bold block truncate">آخر صورة مرفوعة</span>
+                  <div className="flex items-center justify-between mt-0.5 text-[10px] font-mono text-emerald-400/90">
+                    <span>مرفوعة</span>
+                    <span dir="ltr">{rememberedMeta.sizeLabel}</span>
+                  </div>
+                </div>
+              </button>
+            )}
+
             {presets.map((item) => {
               const isSelected = resolvedValue === item.url;
               return (
@@ -357,12 +493,66 @@ export const AvatarUploadCard: React.FC<AvatarUploadCardProps> = ({
                   <span className="font-bold truncate">{item.label}</span>
                   <div className="flex items-center justify-between mt-1 text-[10px] font-mono text-slate-400">
                     <span className="text-theme-primary">{item.tag}</span>
-                    <span className="truncate max-w-[100px]">{item.url}</span>
+                    <span dir="ltr" className="truncate max-w-[100px]">
+                      {item.url}
+                    </span>
                   </div>
                 </button>
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* Backdrop Circle / Frame Controls */}
+      {hasFrameControls && (
+        <div className="pt-3 border-t border-white/[0.07] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+              <Sparkles className="w-3.5 h-3.5 text-theme-primary" />
+              <span>الدائرة والشكل الخلفي للصورة</span>
+            </div>
+
+            {onToggleShowRings && (
+              <button
+                type="button"
+                disabled={savingFrame}
+                onClick={handleToggleRings}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all disabled:opacity-50 ${
+                  ringsVisible
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20'
+                    : 'bg-[#0B0C10] border-white/[0.12] text-slate-300 hover:border-theme-primary/40'
+                }`}
+              >
+                {ringsVisible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                <span>{ringsVisible ? 'الدائرة ظاهرة' : 'الدائرة مخفية'}</span>
+              </button>
+            )}
+          </div>
+
+          {onChangeFrameStyle && ringsVisible && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              {FRAME_STYLE_OPTIONS.map((opt) => {
+                const selected = activeStyle === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={savingFrame}
+                    onClick={() => handleSelectFrame(opt.id)}
+                    className={`p-2 rounded-xl border text-center transition-all text-xs disabled:opacity-50 ${
+                      selected
+                        ? 'bg-theme-primary/15 border-theme-primary text-theme-primary shadow-[0_0_12px_rgba(var(--theme-primary-rgb),0.25)]'
+                        : 'bg-[#0B0C10] border-white/[0.08] text-slate-300 hover:border-theme-primary/40'
+                    }`}
+                  >
+                    <span className="block font-bold">{opt.label}</span>
+                    <span className="block text-[10px] font-mono text-slate-400 mt-0.5">{opt.desc}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

@@ -267,6 +267,7 @@ export const Hero: React.FC = () => {
             offsetY={profile.heroImageOffsetY ?? 0}
             glowIntensity={profile.heroGlowIntensity ?? 1}
             showRings={profile.heroShowRings ?? true}
+            frameStyle={profile.heroFrameStyle || 'orbit'}
             showEditButton={false}
           />
         </motion.div>

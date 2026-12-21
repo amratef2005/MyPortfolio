@@ -62,6 +62,7 @@ export const About: React.FC = () => {
                 offsetY={profile.aboutImageOffsetY ?? 0}
                 glowIntensity={profile.aboutGlowIntensity ?? 1}
                 showRings={profile.aboutShowRings ?? true}
+                frameStyle={profile.aboutFrameStyle || 'orbit'}
                 showEditButton={false}
               />
             </AssembleItem>

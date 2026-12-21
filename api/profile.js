@@ -67,6 +67,10 @@ export default async function handler(req, res) {
         icon_pack = COALESCE($32, icon_pack),
         availability_icon = COALESCE($33, availability_icon),
         about_avatar_url = COALESCE($34, about_avatar_url),
+        hero_show_rings = COALESCE($35, hero_show_rings),
+        about_show_rings = COALESCE($36, about_show_rings),
+        hero_frame_style = COALESCE($37, hero_frame_style),
+        about_frame_style = COALESCE($38, about_frame_style),
         updated_at = NOW()
       WHERE id = 'main_profile'
     `, [
@@ -104,6 +108,10 @@ export default async function handler(req, res) {
       data.iconPack ?? null,
       data.availabilityIcon ?? null,
       data.aboutAvatarUrl ?? null,
+      typeof data.heroShowRings === 'boolean' ? data.heroShowRings : null,
+      typeof data.aboutShowRings === 'boolean' ? data.aboutShowRings : null,
+      typeof data.heroFrameStyle === 'string' ? data.heroFrameStyle : null,
+      typeof data.aboutFrameStyle === 'string' ? data.aboutFrameStyle : null,
     ]);
 
     return res.status(200).json({ success: true });
