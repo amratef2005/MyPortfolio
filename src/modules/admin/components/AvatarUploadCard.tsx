@@ -225,11 +225,11 @@ export const AvatarUploadCard: React.FC<AvatarUploadCardProps> = ({
           <div className="flex flex-col text-start">
             <span className="text-[11px] font-mono text-slate-300 font-semibold">{previewLabel}</span>
             {isDataUrl && dataUrlMeta ? (
-              <span className="text-[10px] font-mono text-emerald-400 mt-0.5">
-                {dataUrlMeta.formatLabel} • {dataUrlMeta.sizeLabel}
+              <span dir="ltr" className="text-[10px] font-mono text-emerald-400 mt-0.5 text-end sm:text-start">
+                {dataUrlMeta.sizeLabel} • {dataUrlMeta.formatLabel}
               </span>
             ) : (
-              <span className="text-[10px] font-mono text-slate-500 mt-0.5 truncate max-w-[110px]">
+              <span dir="ltr" className="text-[10px] font-mono text-slate-500 mt-0.5 truncate max-w-[110px]">
                 {resolvedValue}
               </span>
             )}
@@ -296,16 +296,20 @@ export const AvatarUploadCard: React.FC<AvatarUploadCardProps> = ({
         </div>
       </div>
 
-      {/* Uploaded Badge (Hides huge raw base64 string) */}
+      {/* Uploaded Badge (Hides huge raw base64 string & reflects latest DB image) */}
       {isDataUrl && dataUrlMeta && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-xs">
           <div className="flex items-center gap-2 text-emerald-300 font-medium">
             <ImageIcon className="w-3.5 h-3.5 shrink-0" />
             <span>
-              صورة مرفوعة ومضغوطة ({dataUrlMeta.sizeLabel} {dataUrlMeta.formatLabel})
+              آخر صورة مرفوعة ومحفوظة في قاعدة البيانات (<span dir="ltr" className="font-mono">{dataUrlMeta.sizeLabel} {dataUrlMeta.formatLabel}</span>)
             </span>
           </div>
-          {sizeStats && <span className="text-[11px] font-mono text-emerald-400/90">{sizeStats}</span>}
+          {sizeStats && (
+            <span dir="ltr" className="text-[11px] font-mono text-emerald-400/90">
+              {sizeStats}
+            </span>
+          )}
         </div>
       )}
 

@@ -158,15 +158,17 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
         transition={{ type: 'spring', damping: 20, stiffness: 200 }}
         className="relative z-10 w-full h-full flex items-end justify-center overflow-visible transform-gpu"
       >
-        {/* Isolated & Feathered Portrait Container (melts any rectangular PNG edges) */}
+        {/* Isolated & Feathered Portrait Container (dissolves all 4 rectangular edges seamlessly) */}
         <div
           className="relative w-full h-full flex items-end justify-center"
           style={{
             isolation: 'isolate',
             maskImage:
-              'radial-gradient(ellipse 76% 84% at 50% 48%, black 56%, transparent 96%)',
+              'radial-gradient(ellipse 68% 74% at 50% 48%, #000 40%, rgba(0,0,0,0.68) 60%, transparent 90%), linear-gradient(to bottom, transparent 0%, #000 10%, #000 72%, transparent 98%)',
             WebkitMaskImage:
-              'radial-gradient(ellipse 76% 84% at 50% 48%, black 56%, transparent 96%)',
+              'radial-gradient(ellipse 68% 74% at 50% 48%, #000 40%, rgba(0,0,0,0.68) 60%, transparent 90%), linear-gradient(to bottom, transparent 0%, #000 10%, #000 72%, transparent 98%)',
+            maskComposite: 'intersect',
+            WebkitMaskComposite: 'source-in',
           }}
         >
           {/* Main Portrait with Balanced Cinematic Color Grading */}
@@ -239,9 +241,6 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
             />
           </div>
         </div>
-
-        {/* Smooth Bottom Fade to anchor suit seamlessly into page background */}
-        <div className="absolute bottom-0 inset-x-0 h-28 bg-gradient-to-t from-[#050505] via-[#050505]/70 to-transparent pointer-events-none z-30" />
       </motion.div>
 
       {/* 4. On-Avatar Quick Edit Trigger Button */}
