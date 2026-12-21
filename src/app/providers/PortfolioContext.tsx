@@ -171,8 +171,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return hydrateAndReturn({
           ...initialProfile,
           ...cleanSaved,
-          brandName: cleanSaved.brandName || initialProfile.brandName || 'Amr Atef',
-          brandNameAr: cleanSaved.brandNameAr || initialProfile.brandNameAr || 'عمرو عاطف',
+          brandName: cleanSaved.brandName || initialProfile.brandName || 'Amr Kandel',
+          brandNameAr: cleanSaved.brandNameAr || initialProfile.brandNameAr || 'عمرو قنديل',
           heroAvatarUrl: cleanSaved.heroAvatarUrl || initialProfile.heroAvatarUrl || '/drama_hero.png',
           aboutAvatarUrl: cleanSaved.aboutAvatarUrl || initialProfile.aboutAvatarUrl || '/about_avatar.png',
           autoExtractColors: false
@@ -351,8 +351,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             iconPack: cleanIncoming.iconPack ?? prev.iconPack,
             availabilityIcon: cleanIncoming.availabilityIcon ?? prev.availabilityIcon ?? 'auto',
             yearsOfExperience: cleanIncoming.yearsOfExperience ?? prev.yearsOfExperience ?? 1,
-            brandName: cleanIncoming.brandName || initialProfile.brandName || 'Amr Atef',
-            brandNameAr: cleanIncoming.brandNameAr || initialProfile.brandNameAr || 'عمرو عاطف',
+            brandName: cleanIncoming.brandName || initialProfile.brandName || 'Amr Kandel',
+            brandNameAr: cleanIncoming.brandNameAr || initialProfile.brandNameAr || 'عمرو قنديل',
           });
           localStorage.setItem('portfolio_profile', JSON.stringify(merged));
           persistThemeCache(merged.extractedColors, merged.fontPreset, merged.iconPack);

@@ -196,8 +196,8 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
             style={{
               transform: `scale(${scale}) translateY(${offsetY}px)`,
               transformOrigin: 'bottom center',
-              maskImage: `url(${imageUrl})`,
-              WebkitMaskImage: `url(${imageUrl})`,
+              maskImage: `url("${imageUrl}")`,
+              WebkitMaskImage: `url("${imageUrl}")`,
               maskSize: 'contain',
               WebkitMaskSize: 'contain',
               maskPosition: 'bottom center',

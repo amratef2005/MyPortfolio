@@ -122,10 +122,10 @@ export const Navbar: React.FC = () => {
               setIsAdminOpen(true);
             }}
             className="flex items-center gap-2 group min-w-0 shrink select-none cursor-pointer"
-            title={lang === 'ar' ? 'Amr Atef (نقر مزدوج لفتح لوحة التحكم)' : 'Amr Atef (Double-click to open Admin)'}
+            title={lang === 'ar' ? 'عمرو قنديل (نقر مزدوج لفتح لوحة التحكم)' : 'Amr Kandel (Double-click to open Admin)'}
           >
             <span className="text-lg sm:text-2xl font-black tracking-tight text-white transition-colors duration-200 truncate max-w-[138px] sm:max-w-none">
-              {lang === 'ar' ? (profile.brandNameAr || profile.brandName || 'عمرو عاطف') : (profile.brandName || 'Amr Atef')}
+              {lang === 'ar' ? (profile.brandNameAr || profile.brandName || 'عمرو قنديل') : (profile.brandName || 'Amr Kandel')}
               <span className="text-theme-primary text-2xl sm:text-3xl font-black drop-shadow-[0_0_12px_rgba(var(--theme-primary-rgb),0.8)]">.</span>
             </span>
           </a>

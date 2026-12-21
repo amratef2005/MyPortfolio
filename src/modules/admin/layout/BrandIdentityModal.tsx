@@ -135,13 +135,33 @@ export const BrandIdentityModal: React.FC<BrandIdentityModalProps> = ({
               صورة النافبار (Navbar Avatar Image):
             </label>
             <div className="flex gap-2">
-              <input
-                type="text"
-                value={brandForm.topAvatarUrl}
-                onChange={(e) => setBrandForm({ ...brandForm, topAvatarUrl: e.target.value })}
-                placeholder="/my.jpg أو رابط خارجي"
-                className="flex-1 px-3 py-2 rounded-xl bg-[#0B0C10] border border-white/[0.08] text-theme-primary text-xs font-mono focus:border-theme-primary outline-none"
-              />
+              {brandForm.topAvatarUrl.startsWith('data:image/') ? (
+                <div className="flex-1 flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/5 border border-emerald-500/25 text-emerald-300 text-xs font-medium">
+                  <span>صورة مرفوعة ومضغوطة</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setBrandForm((prev) => ({ ...prev, topAvatarUrl: '/my.jpg' }));
+                      const saveRes = await updateProfile({ topAvatarUrl: '/my.jpg' });
+                      if (saveRes.ok) {
+                        setBrandSuccess(true);
+                        setTimeout(() => setBrandSuccess(false), 2000);
+                      }
+                    }}
+                    className="text-[11px] text-slate-300 hover:text-white underline"
+                  >
+                    استعادة الافتراضي
+                  </button>
+                </div>
+              ) : (
+                <input
+                  type="text"
+                  value={brandForm.topAvatarUrl}
+                  onChange={(e) => setBrandForm({ ...brandForm, topAvatarUrl: e.target.value })}
+                  placeholder="/my.jpg أو رابط خارجي"
+                  className="flex-1 px-3 py-2 rounded-xl bg-[#0B0C10] border border-white/[0.08] text-theme-primary text-xs font-mono focus:border-theme-primary outline-none"
+                />
+              )}
               <label
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl bg-theme-primary/10 hover:bg-theme-primary/20 border border-theme-primary/30 text-theme-primary text-xs font-bold cursor-pointer transition-all shrink-0 ${
                   uploadingBrandAvatar ? 'opacity-60 pointer-events-none' : ''
@@ -168,7 +188,14 @@ export const BrandIdentityModal: React.FC<BrandIdentityModalProps> = ({
                 <button
                   key={preset.url}
                   type="button"
-                  onClick={() => setBrandForm({ ...brandForm, topAvatarUrl: preset.url })}
+                  onClick={async () => {
+                    setBrandForm((prev) => ({ ...prev, topAvatarUrl: preset.url }));
+                    const saveRes = await updateProfile({ topAvatarUrl: preset.url });
+                    if (saveRes.ok) {
+                      setBrandSuccess(true);
+                      setTimeout(() => setBrandSuccess(false), 2000);
+                    }
+                  }}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-all ${
                     brandForm.topAvatarUrl === preset.url
                       ? 'bg-theme-primary/20 border-theme-primary text-theme-primary'
