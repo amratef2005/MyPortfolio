@@ -227,8 +227,7 @@ export function applyThemeColors(colors?: ProfileInfo['extractedColors']) {
 }
 
 /**
- * Generates a crisp, theme-matched "AAK" custom mouse cursor for desktop devices:
- * outer A and K use the active theme color, middle A is pure white.
+ * Generates a crisp, theme-matched "A" custom mouse cursor for desktop devices.
  */
 export function updateDynamicCursor(primaryHex: string, secondaryHex?: string): void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
@@ -237,15 +236,14 @@ export function updateDynamicCursor(primaryHex: string, secondaryHex?: string): 
   const primary = primaryHex || '#3C9DFF';
   const secondary = secondaryHex || primary;
 
-  const buildCursorSvg = (dotColor: string, fontSize: number) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24">` +
+  const buildCursorSvg = (letterColor: string, dotColor: string, fontSize: number) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">` +
     `<circle cx="3" cy="3" r="2.2" fill="${dotColor}" stroke="#07090F" stroke-width="1"/>` +
-    `<text x="17" y="18" text-anchor="middle" font-family="Inter,system-ui,-apple-system,sans-serif" font-weight="900" font-size="${fontSize}" letter-spacing="-0.6" stroke="#07090F" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round">` +
-    `<tspan fill="${primary}">A</tspan><tspan fill="#FFFFFF">A</tspan><tspan fill="${primary}">K</tspan>` +
-    `</text></svg>`;
+    `<text x="13" y="19" text-anchor="middle" font-family="Inter,system-ui,-apple-system,sans-serif" font-weight="900" font-size="${fontSize}" stroke="#07090F" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round" fill="${letterColor}">A</text>` +
+    `</svg>`;
 
-  const defaultCursor = `url("data:image/svg+xml,${encodeURIComponent(buildCursorSvg(primary, 11.5))}") 3 3, auto`;
-  const pointerCursor = `url("data:image/svg+xml,${encodeURIComponent(buildCursorSvg(secondary, 12.5))}") 3 3, pointer`;
+  const defaultCursor = `url("data:image/svg+xml,${encodeURIComponent(buildCursorSvg(primary, primary, 15))}") 3 3, auto`;
+  const pointerCursor = `url("data:image/svg+xml,${encodeURIComponent(buildCursorSvg('#FFFFFF', secondary, 16))}") 3 3, pointer`;
 
   let styleEl = document.getElementById('dynamic-aak-cursor') as HTMLStyleElement | null;
   if (!styleEl) {
