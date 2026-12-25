@@ -221,6 +221,34 @@ export function applyThemeColors(colors?: ProfileInfo['extractedColors']) {
   root.setProperty('--theme-glow', active.glow || `rgba(${pRgb}, 0.45)`);
   root.setProperty('--theme-glow-secondary', active.glowSecondary || `rgba(${sRgb}, 0.3)`);
   root.setProperty('--theme-glow-ambient', `rgba(${pRgb}, 0.15)`);
+
+  updateDynamicFavicon(active.primary, active.secondary || active.primary);
+}
+
+/**
+ * Generates a crisp, theme-matched SVG monogram favicon ("AAK") that updates
+ * instantly whenever the active theme color changes.
+ */
+export function updateDynamicFavicon(primaryHex: string, secondaryHex?: string): void {
+  if (typeof document === 'undefined') return;
+  const primary = primaryHex || '#3C9DFF';
+  const secondary = secondaryHex || primary;
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${primary}"/><stop offset="100%" stop-color="${secondary}"/></linearGradient><radialGradient id="b" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="${primary}" stop-opacity="0.3"/><stop offset="100%" stop-color="#07090F" stop-opacity="0"/></radialGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="#07090F" stroke="url(#g)" stroke-width="3"/><rect x="4" y="4" width="56" height="56" rx="14" fill="url(#b)"/><text x="32" y="39" text-anchor="middle" font-family="Inter,system-ui,-apple-system,sans-serif" font-weight="900" font-size="21" letter-spacing="-0.5" fill="#FFFFFF">AAK</text><circle cx="51" cy="14" r="3" fill="url(#g)"/></svg>`;
+  const dataUri = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+
+  let link = document.getElementById('dynamic-favicon') as HTMLLinkElement | null;
+  if (!link) {
+    link = document.querySelector('link[rel="icon"]') as HTMLLinkElement | null;
+  }
+  if (!link) {
+    link = document.createElement('link');
+    link.id = 'dynamic-favicon';
+    link.rel = 'icon';
+    document.head.appendChild(link);
+  }
+  link.type = 'image/svg+xml';
+  link.href = dataUri;
 }
 
 export type FontPresetId = 'plex-jakarta' | 'cairo-outfit' | 'alexandria-dm' | 'ruqaa-dancing';

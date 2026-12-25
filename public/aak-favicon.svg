@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="aakGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3C9DFF" />
+      <stop offset="100%" stop-color="#3369FF" />
+    </linearGradient>
+    <radialGradient id="aakGlow" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#3C9DFF" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#07090F" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#07090F" stroke="url(#aakGrad)" stroke-width="3" />
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#aakGlow)" />
+  <text
+    x="32"
+    y="39"
+    text-anchor="middle"
+    font-family="Inter, system-ui, -apple-system, sans-serif"
+    font-weight="900"
+    font-size="21"
+    letter-spacing="-0.5"
+    fill="#FFFFFF"
+  >AAK</text>
+  <circle cx="51" cy="14" r="3" fill="url(#aakGrad)" />
+</svg>
