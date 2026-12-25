@@ -192,87 +192,96 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
         transition={{ type: 'spring', damping: 20, stiffness: 200 }}
         className="relative z-10 w-full h-full flex items-end justify-center overflow-visible transform-gpu"
       >
-        {/* Isolated & Feathered Portrait Container (dissolves all 4 rectangular edges seamlessly) */}
+        {/* Isolated & Feathered Portrait Container (nested single masks — 100% iOS Safari safe) */}
         <div
           className="relative w-full h-full flex items-end justify-center"
           style={{
-            isolation: 'isolate',
             maskImage:
-              'radial-gradient(ellipse 64% 68% at 50% 48%, #000 38%, rgba(0,0,0,0.6) 58%, transparent 86%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 70%, transparent 96%)',
+              'radial-gradient(ellipse 68% 72% at 50% 48%, #000 42%, rgba(0,0,0,0.6) 62%, transparent 88%)',
             WebkitMaskImage:
-              'radial-gradient(ellipse 64% 68% at 50% 48%, #000 38%, rgba(0,0,0,0.6) 58%, transparent 86%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 70%, transparent 96%)',
-            maskComposite: 'intersect',
-            WebkitMaskComposite: 'source-in',
+              'radial-gradient(ellipse 68% 72% at 50% 48%, #000 42%, rgba(0,0,0,0.6) 62%, transparent 88%)',
           }}
         >
-          {/* Main Portrait with Balanced Cinematic Color Grading */}
-          <img
-            src={imageUrl}
-            alt={alt}
-            loading={isHero ? 'eager' : 'lazy'}
-            fetchPriority={isHero ? 'high' : 'auto'}
-            decoding="async"
-            onError={(e) => {
-              const target = e.target as HTMLImageElement;
-              target.onerror = null;
-              target.src = '/my_transparent.png';
-            }}
-            style={{
-              transform: `scale(${scale}) translateY(${offsetY}px)`,
-              transformOrigin: 'bottom center',
-              filter: 'contrast(1.06) saturate(1.04) brightness(1.01)',
-            }}
-            className="max-h-full w-auto object-contain object-bottom transition-transform duration-200 pointer-events-none relative z-10"
-          />
-
-          {/* Masked Foreground Cinematic Lighting (Clips strictly to face/body silhouette) */}
           <div
-            aria-hidden="true"
-            className="absolute inset-0 pointer-events-none z-20 overflow-hidden"
+            className="relative w-full h-full flex items-end justify-center"
             style={{
-              transform: `scale(${scale}) translateY(${offsetY}px)`,
-              transformOrigin: 'bottom center',
-              maskImage: `url("${imageUrl}")`,
-              WebkitMaskImage: `url("${imageUrl}")`,
-              maskSize: 'contain',
-              WebkitMaskSize: 'contain',
-              maskPosition: 'bottom center',
-              WebkitMaskPosition: 'bottom center',
-              maskRepeat: 'no-repeat',
-              WebkitMaskRepeat: 'no-repeat',
+              maskImage:
+                'linear-gradient(to bottom, transparent 0%, #000 10%, #000 72%, transparent 96%)',
+              WebkitMaskImage:
+                'linear-gradient(to bottom, transparent 0%, #000 10%, #000 72%, transparent 96%)',
             }}
           >
-            {/* Focused Theme Key Light on face & cheekbone (mouse-reactive on desktop) */}
-            <motion.div
-              style={{
-                x: isFinePointer ? lightX : 0,
-                y: isFinePointer ? lightY : 0,
-                background:
-                  'radial-gradient(ellipse 46% 40% at 58% 30%, rgba(var(--theme-secondary-rgb), 0.36) 0%, rgba(var(--theme-primary-rgb), 0.16) 48%, transparent 78%)',
-                mixBlendMode: 'soft-light',
+            {/* Main Portrait with Balanced Cinematic Color Grading */}
+            <img
+              src={imageUrl}
+              alt={alt}
+              loading={isHero ? 'eager' : 'lazy'}
+              fetchPriority={isHero ? 'high' : 'auto'}
+              decoding="async"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.onerror = null;
+                target.src = '/my_transparent.png';
               }}
-              className="absolute inset-[-8%]"
+              style={{
+                transform: `scale(${scale}) translateY(${offsetY}px)`,
+                transformOrigin: 'bottom center',
+                filter: 'contrast(1.06) saturate(1.04) brightness(1.01)',
+              }}
+              className="max-h-full max-w-full w-auto object-contain object-bottom transition-transform duration-200 pointer-events-none relative z-10"
             />
 
-            {/* Subtle Theme Rim Light along right shoulder & cheek without washing out hair */}
-            <div
-              style={{
-                background:
-                  'radial-gradient(ellipse 35% 58% at 78% 48%, rgba(var(--theme-secondary-rgb), 0.24) 0%, transparent 70%)',
-                mixBlendMode: 'soft-light',
-              }}
-              className="absolute inset-0"
-            />
+            {/* Masked Foreground Cinematic Lighting (Desktop fine-pointer only to avoid WebKit WebP mask issues) */}
+            {isFinePointer && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 pointer-events-none z-20 overflow-hidden"
+                style={{
+                  transform: `scale(${scale}) translateY(${offsetY}px)`,
+                  transformOrigin: 'bottom center',
+                  maskImage: `url("${imageUrl}")`,
+                  WebkitMaskImage: `url("${imageUrl}")`,
+                  maskSize: 'contain',
+                  WebkitMaskSize: 'contain',
+                  maskPosition: 'bottom center',
+                  WebkitMaskPosition: 'bottom center',
+                  maskRepeat: 'no-repeat',
+                  WebkitMaskRepeat: 'no-repeat',
+                }}
+              >
+                {/* Focused Theme Key Light on face & cheekbone (mouse-reactive on desktop) */}
+                <motion.div
+                  style={{
+                    x: lightX,
+                    y: lightY,
+                    background:
+                      'radial-gradient(ellipse 46% 40% at 58% 30%, rgba(var(--theme-secondary-rgb), 0.36) 0%, rgba(var(--theme-primary-rgb), 0.16) 48%, transparent 78%)',
+                    mixBlendMode: 'soft-light',
+                  }}
+                  className="absolute inset-[-8%]"
+                />
 
-            {/* Subtle Cool Teal Shadow Fill on opposite side for Teal & Orange contrast */}
-            <div
-              style={{
-                background:
-                  'radial-gradient(ellipse 52% 60% at 20% 44%, rgba(56, 189, 248, 0.16) 0%, transparent 65%)',
-                mixBlendMode: 'soft-light',
-              }}
-              className="absolute inset-0"
-            />
+                {/* Subtle Theme Rim Light along right shoulder & cheek without washing out hair */}
+                <div
+                  style={{
+                    background:
+                      'radial-gradient(ellipse 35% 58% at 78% 48%, rgba(var(--theme-secondary-rgb), 0.24) 0%, transparent 70%)',
+                    mixBlendMode: 'soft-light',
+                  }}
+                  className="absolute inset-0"
+                />
+
+                {/* Subtle Cool Teal Shadow Fill on opposite side for Teal & Orange contrast */}
+                <div
+                  style={{
+                    background:
+                      'radial-gradient(ellipse 52% 60% at 20% 44%, rgba(56, 189, 248, 0.16) 0%, transparent 65%)',
+                    mixBlendMode: 'soft-light',
+                  }}
+                  className="absolute inset-0"
+                />
+              </div>
+            )}
           </div>
         </div>
       </motion.div>
