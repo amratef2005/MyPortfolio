@@ -223,6 +223,42 @@ export function applyThemeColors(colors?: ProfileInfo['extractedColors']) {
   root.setProperty('--theme-glow-ambient', `rgba(${pRgb}, 0.15)`);
 
   updateDynamicFavicon(active.primary, active.secondary || active.primary);
+  updateDynamicCursor(active.primary, active.secondary || active.primary);
+}
+
+/**
+ * Generates a crisp, theme-matched "AAK" custom mouse cursor for desktop devices:
+ * outer A and K use the active theme color, middle A is pure white.
+ */
+export function updateDynamicCursor(primaryHex: string, secondaryHex?: string): void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  if (!window.matchMedia('(pointer: fine)').matches) return;
+
+  const primary = primaryHex || '#3C9DFF';
+  const secondary = secondaryHex || primary;
+
+  const buildCursorSvg = (dotColor: string, fontSize: number) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24">` +
+    `<circle cx="3" cy="3" r="2.2" fill="${dotColor}" stroke="#07090F" stroke-width="1"/>` +
+    `<text x="17" y="18" text-anchor="middle" font-family="Inter,system-ui,-apple-system,sans-serif" font-weight="900" font-size="${fontSize}" letter-spacing="-0.6" stroke="#07090F" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round">` +
+    `<tspan fill="${primary}">A</tspan><tspan fill="#FFFFFF">A</tspan><tspan fill="${primary}">K</tspan>` +
+    `</text></svg>`;
+
+  const defaultCursor = `url("data:image/svg+xml,${encodeURIComponent(buildCursorSvg(primary, 11.5))}") 3 3, auto`;
+  const pointerCursor = `url("data:image/svg+xml,${encodeURIComponent(buildCursorSvg(secondary, 12.5))}") 3 3, pointer`;
+
+  let styleEl = document.getElementById('dynamic-aak-cursor') as HTMLStyleElement | null;
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'dynamic-aak-cursor';
+    document.head.appendChild(styleEl);
+  }
+  styleEl.textContent = `
+    @media (pointer: fine) {
+      html, body { cursor: ${defaultCursor}; }
+      a, button, [role="button"], select, summary, input[type="submit"], input[type="button"], input[type="checkbox"], label { cursor: ${pointerCursor}; }
+    }
+  `;
 }
 
 /**
