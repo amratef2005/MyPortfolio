@@ -220,11 +220,11 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
       <motion.div
         style={isFinePointer ? { rotateX, rotateY, y: scrollParallaxY } : undefined}
         transition={{ type: 'spring', damping: 20, stiffness: 200 }}
-        className="relative z-10 w-full h-full flex items-end justify-center overflow-visible transform-gpu"
+        className="relative z-10 w-full h-full flex items-center justify-center overflow-visible transform-gpu"
       >
         {/* Isolated & Feathered Portrait Container (nested single masks — 100% iOS Safari safe) */}
         <div
-          className="relative w-full h-full flex items-end justify-center"
+          className="relative w-full h-full flex items-center justify-center"
           style={{
             maskImage:
               'radial-gradient(ellipse 78% 82% at 50% 48%, #000 48%, rgba(0,0,0,0.65) 68%, transparent 94%)',
@@ -233,12 +233,12 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
           }}
         >
           <div
-            className="relative w-full h-full flex items-end justify-center"
+            className="relative w-full h-full flex items-center justify-center"
             style={{
               maskImage:
-                'linear-gradient(to bottom, transparent 0%, #000 8%, #000 76%, transparent 98%)',
+                'linear-gradient(to bottom, transparent 0%, #000 8%, #000 82%, transparent 98%)',
               WebkitMaskImage:
-                'linear-gradient(to bottom, transparent 0%, #000 8%, #000 76%, transparent 98%)',
+                'linear-gradient(to bottom, transparent 0%, #000 8%, #000 82%, transparent 98%)',
             }}
           >
             {/* Main Portrait with Balanced Cinematic Color Grading */}
@@ -255,10 +255,10 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
               }}
               style={{
                 transform: `scale(${effectiveScale}) translateY(${offsetY}px)`,
-                transformOrigin: 'bottom center',
+                transformOrigin: 'center center',
                 filter: 'contrast(1.06) saturate(1.04) brightness(1.01)',
               }}
-              className="max-h-full max-w-full w-auto object-contain object-bottom transition-transform duration-200 pointer-events-none relative z-10"
+              className="max-h-full max-w-full w-auto object-contain object-center transition-transform duration-200 pointer-events-none relative z-10"
             />
 
             {/* Masked Foreground Cinematic Lighting (Desktop fine-pointer only to avoid WebKit WebP mask issues) */}
@@ -268,13 +268,13 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
                 className="absolute inset-0 pointer-events-none z-20 overflow-hidden"
                 style={{
                   transform: `scale(${effectiveScale}) translateY(${offsetY}px)`,
-                  transformOrigin: 'bottom center',
+                  transformOrigin: 'center center',
                   maskImage: `url("${imageUrl}")`,
                   WebkitMaskImage: `url("${imageUrl}")`,
                   maskSize: 'contain',
                   WebkitMaskSize: 'contain',
-                  maskPosition: 'bottom center',
-                  WebkitMaskPosition: 'bottom center',
+                  maskPosition: 'center center',
+                  WebkitMaskPosition: 'center center',
                   maskRepeat: 'no-repeat',
                   WebkitMaskRepeat: 'no-repeat',
                 }}
