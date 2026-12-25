@@ -262,6 +262,16 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const saved = localStorage.getItem('portfolio_lang');
     return (saved === 'ar' || saved === 'en') ? saved : 'en';
   });
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    try {
+      localStorage.setItem('portfolio_lang', lang);
+    } catch {
+      // ignore storage errors
+    }
+  }, [lang]);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isCVModalOpen, setIsCVModalOpen] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
