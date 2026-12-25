@@ -51,8 +51,8 @@ export const About: React.FC = () => {
         {/* Two-Column Grid: Left Portrait with Circular Orange Glow, Right Content */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
 
-          {/* Left Column: Portrait with Signature Circular Orange Glow */}
-          <div className="lg:col-span-5 flex items-center justify-center">
+          {/* Portrait with Signature Circular Glow */}
+          <div className="lg:col-span-5 flex items-center justify-center order-1 lg:order-2">
             <AssembleItem direction="left" distance={24} delay={0.12}>
               <SignatureGlowAvatar
                 imageUrl={profile.aboutAvatarUrl || "/about_avatar.png"}
@@ -73,7 +73,7 @@ export const About: React.FC = () => {
             mode="inView"
             delay={0.16}
             stagger={0.1}
-            className="lg:col-span-7 flex flex-col gap-6 text-start"
+            className="lg:col-span-7 flex flex-col gap-6 text-start order-2 lg:order-1"
           >
             <StaggerItem direction="right" distance={22}>
               {/* Badge */}
