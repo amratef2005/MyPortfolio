@@ -33,6 +33,7 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const rectRef = useRef<DOMRect | null>(null);
   const [isFinePointer, setIsFinePointer] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -60,13 +61,14 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
 
   const rotateX = useTransform(smoothY, [-0.5, 0.5], [7, -7]);
   const rotateY = useTransform(smoothX, [-0.5, 0.5], [-7, 7]);
-  const auraX = useTransform(smoothX, [-0.5, 0.5], [-14, 14]);
-  const auraY = useTransform(smoothY, [-0.5, 0.5], [-14, 14]);
-  const lightX = useTransform(smoothX, [-0.5, 0.5], [-28, 28]);
-  const lightY = useTransform(smoothY, [-0.5, 0.5], [-20, 20]);
+  const auraX = useTransform(smoothX, [-0.5, 0.5], [-28, 28]);
+  const auraY = useTransform(smoothY, [-0.5, 0.5], [-28, 28]);
+  const lightX = useTransform(smoothX, [-0.5, 0.5], [-32, 32]);
+  const lightY = useTransform(smoothY, [-0.5, 0.5], [-24, 24]);
 
   const handleMouseEnter = () => {
     if (!isFinePointer || !containerRef.current) return;
+    setIsHovered(true);
     rectRef.current = containerRef.current.getBoundingClientRect();
   };
 
@@ -81,6 +83,7 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
   };
 
   const handleMouseLeave = () => {
+    setIsHovered(false);
     rectRef.current = null;
     mouseX.set(0);
     mouseY.set(0);
@@ -89,16 +92,17 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
   // Dimensions based on variant
   const isHero = variant === 'hero';
   const isAbout = variant === 'about';
+  const effectiveScale = scale * (isAbout ? 1.18 : isHero ? 1.08 : 1);
 
   const containerSizes = isHero
-    ? 'w-[300px] h-[340px] xs:w-[350px] xs:h-[400px] sm:w-[420px] sm:h-[480px] lg:w-[450px] lg:h-[520px]'
+    ? 'w-[320px] h-[390px] xs:w-[370px] xs:h-[440px] sm:w-[450px] sm:h-[520px] lg:w-[490px] lg:h-[570px]'
     : isAbout
-    ? 'w-[280px] h-[320px] xs:w-[320px] xs:h-[370px] sm:w-[380px] sm:h-[440px]'
+    ? 'w-[320px] h-[400px] xs:w-[360px] xs:h-[450px] sm:w-[430px] sm:h-[520px] lg:w-[470px] lg:h-[560px]'
     : 'w-10 h-10';
 
   const auraSizes = isHero
-    ? 'w-[260px] h-[260px] xs:w-[310px] xs:h-[310px] sm:w-[380px] sm:h-[380px]'
-    : 'w-[240px] h-[240px] sm:w-[320px] sm:h-[320px]';
+    ? 'w-[280px] h-[280px] xs:w-[330px] xs:h-[330px] sm:w-[410px] sm:h-[410px]'
+    : 'w-[270px] h-[270px] sm:w-[360px] sm:h-[360px]';
 
   return (
     <div
@@ -109,13 +113,19 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
       className={`relative flex items-center justify-center select-none ${containerSizes} ${className}`}
       style={{ perspective: 1000 }}
     >
-      {/* 1. Optimized Studio Backlight Aura (Pure circular radial glow — no rectangular top box) */}
+      {/* 1. Optimized Studio Backlight Aura (Pure circular radial glow — expands & brightens on hover) */}
       {showRings && frameStyle !== 'none' && (
         <motion.div
+          animate={{
+            scale: isHovered ? 1.32 : 1,
+            opacity: isHovered
+              ? Math.min(1.6, Math.max(0.5, glowIntensity * 1.35))
+              : Math.min(1.3, Math.max(0.3, glowIntensity)),
+          }}
+          transition={{ type: 'spring', stiffness: 180, damping: 22 }}
           style={{
             x: isFinePointer ? auraX : 0,
             y: isFinePointer ? auraY : 0,
-            opacity: Math.min(1.5, Math.max(0.3, glowIntensity)),
           }}
           className={`absolute rounded-full pointer-events-none ${auraSizes} z-0`}
         >
@@ -123,11 +133,31 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
             className="w-full h-full rounded-full animate-breathe"
             style={{
               background:
-                'radial-gradient(circle at 50% 48%, rgba(var(--theme-secondary-rgb), 0.78) 0%, rgba(var(--theme-primary-rgb), 0.44) 34%, rgba(var(--theme-accent-rgb), 0.14) 56%, transparent 72%)',
-              filter: `blur(${Math.min(36, Math.round(28 * glowIntensity))}px)`,
+                'radial-gradient(circle at 50% 48%, rgba(var(--theme-secondary-rgb), 0.85) 0%, rgba(var(--theme-primary-rgb), 0.5) 34%, rgba(var(--theme-accent-rgb), 0.16) 56%, transparent 72%)',
+              filter: `blur(${Math.min(40, Math.round((isHovered ? 34 : 28) * glowIntensity))}px)`,
             }}
           />
         </motion.div>
+      )}
+
+      {/* 1b. Mouse-Reactive Spotlight Halo (intensifies behind portrait on hover) */}
+      {isFinePointer && showRings && frameStyle !== 'none' && (
+        <motion.div
+          aria-hidden="true"
+          animate={{
+            scale: isHovered ? 1.2 : 0.85,
+            opacity: isHovered ? 0.9 : 0,
+          }}
+          transition={{ type: 'spring', stiffness: 220, damping: 26 }}
+          style={{
+            x: auraX,
+            y: auraY,
+            background:
+              'radial-gradient(circle at 50% 50%, rgba(var(--theme-secondary-rgb), 0.72) 0%, rgba(var(--theme-primary-rgb), 0.32) 40%, transparent 70%)',
+            filter: 'blur(32px)',
+          }}
+          className={`absolute rounded-full pointer-events-none ${auraSizes} z-0`}
+        />
       )}
 
       {/* 2. Selectable Backdrop Frame Shapes */}
@@ -197,18 +227,18 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
           className="relative w-full h-full flex items-end justify-center"
           style={{
             maskImage:
-              'radial-gradient(ellipse 68% 72% at 50% 48%, #000 42%, rgba(0,0,0,0.6) 62%, transparent 88%)',
+              'radial-gradient(ellipse 78% 82% at 50% 48%, #000 48%, rgba(0,0,0,0.65) 68%, transparent 94%)',
             WebkitMaskImage:
-              'radial-gradient(ellipse 68% 72% at 50% 48%, #000 42%, rgba(0,0,0,0.6) 62%, transparent 88%)',
+              'radial-gradient(ellipse 78% 82% at 50% 48%, #000 48%, rgba(0,0,0,0.65) 68%, transparent 94%)',
           }}
         >
           <div
             className="relative w-full h-full flex items-end justify-center"
             style={{
               maskImage:
-                'linear-gradient(to bottom, transparent 0%, #000 10%, #000 72%, transparent 96%)',
+                'linear-gradient(to bottom, transparent 0%, #000 8%, #000 76%, transparent 98%)',
               WebkitMaskImage:
-                'linear-gradient(to bottom, transparent 0%, #000 10%, #000 72%, transparent 96%)',
+                'linear-gradient(to bottom, transparent 0%, #000 8%, #000 76%, transparent 98%)',
             }}
           >
             {/* Main Portrait with Balanced Cinematic Color Grading */}
@@ -224,7 +254,7 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
                 target.src = '/my_transparent.png';
               }}
               style={{
-                transform: `scale(${scale}) translateY(${offsetY}px)`,
+                transform: `scale(${effectiveScale}) translateY(${offsetY}px)`,
                 transformOrigin: 'bottom center',
                 filter: 'contrast(1.06) saturate(1.04) brightness(1.01)',
               }}
@@ -237,7 +267,7 @@ export const SignatureGlowAvatar: React.FC<SignatureGlowAvatarProps> = ({
                 aria-hidden="true"
                 className="absolute inset-0 pointer-events-none z-20 overflow-hidden"
                 style={{
-                  transform: `scale(${scale}) translateY(${offsetY}px)`,
+                  transform: `scale(${effectiveScale}) translateY(${offsetY}px)`,
                   transformOrigin: 'bottom center',
                   maskImage: `url("${imageUrl}")`,
                   WebkitMaskImage: `url("${imageUrl}")`,
